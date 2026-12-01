@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/canvist/canvist/releases/tag/v0.2.3) (2026-12-01)
+
+Grouped release for `sdk`.
+
+### 🐛 Fixed
+
+- **Patch Vite past the dev-server module injection advisory.** Vite 8.3.4 is inside the affected range for GHSA-p4f5-76q4-ffq7 (CVE-2026-140097). `@canvist/web` and the web example now resolve Vite 8.4.0. The website lock resolves Vite 8.4.0, with Rolldown 1.3.4, through an npm override of `^8.3.7`. _Packages:_ 🟢 _@canvist/web_ _Owner:_ [@ifiokjr](https://github.com/ifiokjr) · _Review:_ [PR #278](https://github.com/canvist/canvist/pull/278)
+
 ## [0.2.2](https://github.com/canvist/canvist/releases/tag/v0.2.2) (2026-11-25)
 
 Grouped release for `sdk`.
