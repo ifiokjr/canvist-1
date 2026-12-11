@@ -60,7 +60,7 @@ Nothing about sessions is stored. Removing an address from `CANVIST_ADMIN_EMAILS
 
 Links go out through [Resend](https://resend.com) (`RESEND_API_KEY`, `CANVIST_MAIL_FROM`). When `CANVIST_ADMIN_URL` is on `localhost`, the server writes them to its log instead. Anywhere else it refuses to start without a mailer.
 
-The website's Caddy server proxies `/v1/admin` and `/v1/events` to the cloud service at `CANVIST_CLOUD_URL`, so the dashboard and its cookie stay on one origin. It trusts `X-Forwarded-For` only from private ranges and Railway's shared `100.64.0.0/10` range (`trusted_proxies static private_ranges 100.64.0.0/10`, parsed right to left with `trusted_proxies_strict`), and forwards only the visitor's address to the rate limiter. `deno task dev` proxies to `http://localhost:8080`.
+The website's Caddy server proxies `/v1/admin` and `/v1/events` to the cloud service at `CANVIST_CLOUD_URL`, so the dashboard and its cookie stay on one origin. It trusts `X-Forwarded-For` only from private ranges and the RFC 6598 shared `100.64.0.0/10` proxy range (`trusted_proxies static private_ranges 100.64.0.0/10`, parsed right to left with `trusted_proxies_strict`), rewrites `Host` to `{upstream_hostport}` for HTTPS upstreams, and forwards only the visitor's address to the rate limiter. `deno task dev` proxies to `http://localhost:8080`.
 
 ### Coupons
 
@@ -115,7 +115,8 @@ Then follow [Sync](./sync.md) and [Convert](./convert.md) with `localhost:8080` 
 | Variable                        | Default                   | Meaning                                                                                           |
 | ------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
 | `CANVIST_TOKEN_SECRET`          | required                  | HMAC key for client tokens, at least 32 bytes. Rotating it signs everyone out.                    |
-| `DATABASE_URL`                  | memory                    | Postgres connection string. Connections are unencrypted: use a private network or a TLS proxy.    |
+| `DATABASE_URL`                  | memory                    | Postgres connection string. Uses rustls TLS unless `sslmode=disable`; trusts webpki, system roots, and `sslrootcert=` / `PGSSLROOTCERT`. |
+| `LEPTOSKIT_DB_MAX_CONNECTIONS`  | `16`                      | Maximum pooled Postgres connections per instance (injected automatically on LeptosKit Cloud).     |
 | `CANVIST_ADMIN_TOKEN`           | off                       | Bearer token for `/v1/admin`, for scripts.                                                        |
 | `CANVIST_ADMIN_EMAILS`          | off                       | Comma-separated addresses that may sign in to the admin dashboard.                                |
 | `CANVIST_ADMIN_URL`             | required with emails      | The dashboard's address, such as `https://canvist.dev/admin`. Sign-in links point at it.          |

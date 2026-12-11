@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Astro (static output, islands only where needed), Rive for the hero mark animation, GSAP for scroll choreography. Hosted on Railway as a service in the `canvist` project. The docs site will live in the same project later.
+Astro (static output, islands only where needed), Rive for the hero mark animation, GSAP for scroll choreography. Hosted on LeptosKit Cloud as the `canvist-website` project alongside `canvist-cloud` and `canvist-dictation` in `leptoskit.workspace.toml`. The docs site lives in the same app.
 
 ## Users
 
@@ -29,7 +29,7 @@ The only editor whose one Rust core renders the same document, pixel for pixel, 
 
 - Source: github.com/canvist/canvist. Docs source: `docs/src` (mdBook markdown). Design records: `docs/internal/architecture.md`. Budgets: `docs/src/guides/performance.md`. Business model: `docs/internal/business.md`; plans: `docs/src/cloud/billing.md`.
 - The web editor (`@canvist/web`, wasm) works today and runs live on the landing page.
-- canvist Cloud (Sync, Convert, History) is being built on Railway in the same project.
+- canvist Cloud (Sync, Convert, History) runs on LeptosKit Cloud as `canvist-cloud`.
 
 ## Capabilities and Constraints
 
@@ -37,7 +37,7 @@ The only editor whose one Rust core renders the same document, pixel for pixel, 
 - Hosted products: Sync (managed `canvist-sync` relay over canvist's own CRDT; building), Convert (REST conversions; building), History (snapshots, versions, diff, restore; next). Review, AI, Self-host Support and UI Kits are later.
 - Billing is per monthly active document (MAD). Plans are **provisional**: Hobby $0 (1,000 MADs, hard cap), Builder $29/month or $24 annual (10,000, $2 per 1,000 over), Scale $349/month or $299 annual (150,000, $1.50 per 1,000 over), Enterprise from $2,000/month annual. OSI projects get Builder free; companies under five people get 50% off the first year. Prices must always be labelled preview or early access.
 - Self-hosting is first class: canvist deploys from the same public source and Dockerfile anyone can build (no prebuilt image or release binary is published yet).
-- No custom domain yet; the site lives on a Railway subdomain.
+- Production targets `canvist.dev` on LeptosKit Cloud (`staging` uses the managed LeptosKit Cloud subdomain).
 
 ## Brand Commitments
 
