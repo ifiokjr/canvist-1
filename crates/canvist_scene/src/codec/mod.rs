@@ -83,30 +83,41 @@ fn decode(key: &PropKey, value: &Json) -> Decoded<Prop> {
 	})
 }
 
+pub(crate) fn json_kind(value: &Json) -> &'static str {
+	match value {
+		Json::Null => "null",
+		Json::Bool(_) => "bool",
+		Json::Number(_) => "number",
+		Json::String(_) => "string",
+		Json::Array(_) => "array",
+		Json::Object(_) => "object",
+	}
+}
+
 pub(crate) fn number(value: &Json) -> Decoded<f64> {
 	value
 		.as_f64()
 		.filter(|number| number.is_finite())
-		.ok_or_else(|| format!("expected a finite number, found {value}"))
+		.ok_or_else(|| format!("expected a finite number, found {}", json_kind(value)))
 }
 
 pub(crate) fn string(value: &Json) -> Decoded<&str> {
 	value
 		.as_str()
-		.ok_or_else(|| format!("expected a string, found {value}"))
+		.ok_or_else(|| format!("expected a string, found {}", json_kind(value)))
 }
 
 pub(crate) fn boolean(value: &Json) -> Decoded<bool> {
 	value
 		.as_bool()
-		.ok_or_else(|| format!("expected a boolean, found {value}"))
+		.ok_or_else(|| format!("expected a boolean, found {}", json_kind(value)))
 }
 
 pub(crate) fn numbers<const N: usize>(value: &Json) -> Decoded<[f64; N]> {
 	let items = value
 		.as_array()
 		.filter(|items| items.len() == N)
-		.ok_or_else(|| format!("expected {N} numbers, found {value}"))?;
+		.ok_or_else(|| format!("expected {N} numbers, found {}", json_kind(value)))?;
 	let mut out = [0.0; N];
 
 	for (slot, item) in out.iter_mut().zip(items) {
@@ -137,7 +148,8 @@ fn radius(value: &Json) -> Decoded<[f64; 4]> {
 }
 
 fn blend(value: &Json) -> Decoded<BlendMode> {
-	BlendMode::from_name(string(value)?).ok_or_else(|| format!("unknown blend mode {value}"))
+	let text = string(value)?;
+	BlendMode::from_name(text).ok_or_else(|| format!("unknown blend mode `{text}`"))
 }
 
 /// The variant of a `Copy` enum whose JSON name is `value`.
@@ -149,7 +161,7 @@ pub(crate) fn named<T: Copy, const N: usize>(
 	let text = string(value)?;
 	all.into_iter()
 		.find(|&item| name(item) == text)
-		.ok_or_else(|| format!("unknown value {value}"))
+		.ok_or_else(|| format!("unknown value `{text}`"))
 }
 
 /// Field `key` of an object, or `default` when absent.
@@ -178,11 +190,11 @@ pub(crate) fn required<'json, T>(
 pub(crate) fn object(value: &Json) -> Decoded<&Map<String, Json>> {
 	value
 		.as_object()
-		.ok_or_else(|| format!("expected an object, found {value}"))
+		.ok_or_else(|| format!("expected an object, found {}", json_kind(value)))
 }
 
 pub(crate) fn array(value: &Json) -> Decoded<&Vec<Json>> {
 	value
 		.as_array()
-		.ok_or_else(|| format!("expected an array, found {value}"))
+		.ok_or_else(|| format!("expected an array, found {}", json_kind(value)))
 }

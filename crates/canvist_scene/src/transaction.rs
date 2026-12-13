@@ -15,14 +15,14 @@ use crate::Step;
 /// single-node or few-node transactions.
 #[derive(Debug)]
 enum TouchedSet {
-	Small { items: [NodeId; 8], len: usize },
+	Small { items: [NodeId; 4], len: u8 },
 	Large(FxHashSet<NodeId>),
 }
 
 impl Default for TouchedSet {
 	fn default() -> Self {
 		Self::Small {
-			items: [NodeId::ROOT; 8],
+			items: [NodeId::ROOT; 4],
 			len: 0,
 		}
 	}
@@ -32,11 +32,14 @@ impl TouchedSet {
 	fn insert(&mut self, id: NodeId) {
 		match self {
 			Self::Small { items, len } => {
-				if items[..*len].contains(&id) {
+				let count = usize::from(*len);
+
+				if items[..count].contains(&id) {
 					return;
 				}
-				if *len < items.len() {
-					items[*len] = id;
+
+				if count < items.len() {
+					items[count] = id;
 					*len += 1;
 				} else {
 					let mut set =
@@ -61,7 +64,7 @@ impl TouchedSet {
 	fn into_sorted_existing(self, scene: &Scene) -> Vec<NodeId> {
 		let mut touched: Vec<NodeId> = match self {
 			Self::Small { items, len } => {
-				items[..len]
+				items[..usize::from(len)]
 					.iter()
 					.copied()
 					.filter(|&id| scene.contains(id))
@@ -116,10 +119,11 @@ impl<'scene> Transaction<'scene> {
 
 	/// Apply one step. On error nothing changes and earlier steps remain.
 	pub fn step(&mut self, step: Step) -> Result<(), SceneError> {
-		let applied = step.apply_ref(self.scene)?;
+		let applied = step.apply_ref_internal(self.scene)?;
 		self.steps.push(step);
 		self.inverses.push(applied.inverse);
-		self.touched.extend(applied.touched);
+		self.touched
+			.extend(applied.touched.as_slice().iter().copied());
 		self.structural |= applied.structural;
 		Ok(())
 	}

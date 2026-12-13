@@ -27,7 +27,6 @@ use crate::Scene;
 use crate::SceneError;
 use crate::SceneSchema;
 use crate::Shape;
-use crate::Step;
 
 /// The `type` of a scene JSON document.
 pub const SCENE_TYPE: &str = "canvist-scene";
@@ -95,7 +94,7 @@ impl Scene {
 			.ok_or_else(|| SceneError::json("nodes", "expected an array"))?;
 		let mut scene = Self::empty(schema, client);
 		let records = Reader::new(&mut scene).read(nodes)?;
-		scene.apply_steps([Step::InsertNodes { nodes: records }])?;
+		crate::step::insert_records_direct(&mut scene, records)?;
 		Ok(scene)
 	}
 }
@@ -362,21 +361,16 @@ fn props_from_json(
 /// Sort records so each comes after its parent, keeping list order among
 /// records at the same depth.
 fn order_parents_first(records: Vec<NodeRecord>) -> Result<Vec<NodeRecord>, SceneError> {
-	#[derive(Clone, Copy)]
-	enum Depth {
-		Unvisited,
-		Visiting,
-		Complete(usize),
-	}
+	const UNVISITED: usize = usize::MAX;
+	const VISITING: usize = usize::MAX - 1;
 
 	let index: FxHashMap<NodeId, usize> = records
 		.iter()
 		.enumerate()
 		.map(|(at, record)| (record.id, at))
 		.collect();
-	let mut depths = vec![Depth::Unvisited; records.len()];
+	let mut depths = vec![UNVISITED; records.len()];
 	let mut path = Vec::new();
-
 	let mut max_depth = 0usize;
 
 	// Resolve each parent link once, without recursing on attacker-chosen chains.
@@ -384,12 +378,12 @@ fn order_parents_first(records: Vec<NodeRecord>) -> Result<Vec<NodeRecord>, Scen
 		let mut at = start;
 		let mut depth = loop {
 			match depths[at] {
-				Depth::Complete(depth) => break depth + 1,
-				Depth::Visiting => return Err(SceneError::Cycle(records[start].id)),
-				Depth::Unvisited => {}
+				UNVISITED => {}
+				VISITING => return Err(SceneError::Cycle(records[start].id)),
+				resolved => break resolved + 1,
 			}
 
-			depths[at] = Depth::Visiting;
+			depths[at] = VISITING;
 			path.push(at);
 			let Some(&parent) = index.get(&records[at].parent) else {
 				break 0;
@@ -398,54 +392,20 @@ fn order_parents_first(records: Vec<NodeRecord>) -> Result<Vec<NodeRecord>, Scen
 		};
 
 		for at in path.drain(..).rev() {
-			depths[at] = Depth::Complete(depth);
+			depths[at] = depth;
 			max_depth = max_depth.max(depth);
 			depth += 1;
 		}
 	}
 
-	#[cfg(not(target_arch = "wasm32"))]
-	{
-		let _ = max_depth;
-		let mut keyed: Vec<_> = depths
-			.into_iter()
-			.zip(records)
-			.map(|(depth, record)| {
-				let Depth::Complete(depth) = depth else {
-					unreachable!("all parent depths have been resolved");
-				};
-
-				(depth, record)
-			})
-			.collect();
-		keyed.sort_by_key(|(depth, _)| *depth);
-
-		Ok(keyed.into_iter().map(|(_, record)| record).collect())
-	}
-
-	#[cfg(target_arch = "wasm32")]
-	{
-		let resolved: Vec<usize> = depths
-			.into_iter()
-			.map(|depth| {
-				let Depth::Complete(depth) = depth else {
-					unreachable!("all parent depths have been resolved");
-				};
-
-				depth
-			})
-			.collect();
-
-		Ok(order_by_depth_counting(records, &resolved, max_depth))
-	}
+	Ok(order_by_depth_counting(records, &depths, max_depth))
 }
 
 /// Stable O(n) counting sort by resolved node depth.
 ///
-/// Used on `wasm32` so JSON loading preserves input order within each depth
-/// without pulling a `driftsort` monomorphization for `(usize, NodeRecord)`
-/// into WebAssembly bundles.
-#[cfg(any(target_arch = "wasm32", test))]
+/// Preserves input order within each depth in linear time on both native and
+/// `wasm32`, avoiding a `driftsort` monomorphization and intermediate copies
+/// of `(usize, NodeRecord)`.
 fn order_by_depth_counting<T>(mut items: Vec<T>, depths: &[usize], max_depth: usize) -> Vec<T> {
 	if max_depth == 0 || items.len() < 2 {
 		return items;
