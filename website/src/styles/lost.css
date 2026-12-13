@@ -1,0 +1,91 @@
+/* `.deck` (global.css) sets the width, gutter and chip gap, so chip edges meet the header on wide screens. */
+
+.lost__chip {
+	position: relative;
+	display: grid;
+	gap: var(--s-5);
+	/* The dashed edge sits inside the chip, so the text keeps the deck's left edge. */
+	--lost-edge: 3px;
+	--rivet-inset: max(var(--s-3), calc(var(--chip-pad) * 0.42));
+	padding: calc(var(--chip-pad) - var(--lost-edge));
+	padding-top: max(
+		calc(var(--chip-pad) - var(--lost-edge)),
+		calc(var(--rivet-inset) + var(--rivet) + var(--s-5) - var(--lost-edge))
+	);
+	padding-block-end: clamp(var(--s-7), 7vw, var(--s-9));
+	border-radius: var(--r-chip);
+	border: var(--lost-edge) dashed light-dark(
+		color-mix(in oklab, var(--line-strong) 45%, var(--line)),
+		color-mix(in oklab, var(--line-strong) 55%, var(--line))
+	);
+	align-content: center;
+}
+
+/* A ghosted rivet hole for the swatch missing from the deck. */
+.lost__chip::before {
+	content: "";
+	position: absolute;
+	top: calc(var(--rivet-inset) - var(--lost-edge));
+	left: calc(var(--rivet-inset) - var(--lost-edge));
+	width: var(--rivet);
+	height: var(--rivet);
+	border-radius: 50%;
+	border: 2px dashed light-dark(
+		color-mix(in oklab, var(--line-strong) 65%, var(--line)),
+		color-mix(in oklab, var(--line-strong) 75%, var(--line))
+	);
+}
+
+/* The type comes from `.page-title`; this title keeps a longer measure. */
+.lost__title {
+	max-width: 16ch;
+}
+
+/* Global: the script appends a second `.lost__lede` ("Did you mean …?") at runtime. */
+.lost__chip .lost__lede {
+	font-size: var(--t-3);
+	line-height: 1.4;
+	max-width: 36ch;
+	color: var(--text-muted);
+}
+
+.lost__chip .lost__lede strong {
+	color: var(--text);
+	font-weight: var(--w-strong);
+}
+
+.lost__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3) var(--s-4);
+}
+
+.lost__browse {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+}
+
+/* On a phone the buttons fill the width and each text link takes a centred line. */
+@media (max-width: 30rem) {
+	.lost__actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	/* Global: the script adds the guessed page's button after render. */
+	.lost__actions .btn {
+		justify-content: center;
+		text-align: center;
+	}
+
+	/* Text links take the full row and centre under the buttons, as on the service pages. */
+	.lost__actions .lost__browse,
+	.lost__actions .lost__browse {
+		align-self: stretch;
+		justify-content: center;
+	}
+}

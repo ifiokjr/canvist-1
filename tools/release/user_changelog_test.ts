@@ -12,15 +12,34 @@
  */
 import { assert, assertEquals } from "jsr:@std/assert@^1";
 import { dirname, join } from "jsr:@std/path@^1";
-import {
-	CHANGELOG_DIRECTORY,
-	loadReleases,
-} from "../../website/src/lib/changelog.ts";
 
 const REPO_ROOT = new URL("../../", import.meta.url).pathname;
+const CHANGELOG_DIRECTORY = "website/src/content/changelog";
+const USER_CHANGE_TYPES = new Set([
+	"user_feature",
+	"user_fix",
+	"user_change",
+	"pricing",
+]);
+
+interface ChangelogEntry {
+	change_type: string;
+	stream?: string;
+	summary: string;
+}
+
+interface ChangelogSection {
+	title: string;
+	entries: ChangelogEntry[];
+}
+
+interface ChangelogRelease {
+	title: string;
+	sections: ChangelogSection[];
+}
 
 const USER_NOTE = "Pricing loads before you finish scrolling";
-const APP_DEVELOPER_NOTE = "Rotate the Railway deployment token";
+const APP_DEVELOPER_NOTE = "Rotate the LeptosKit Cloud deployment token";
 const SDK_DEVELOPER_NOTE = "Add Transaction::split_block to canvist_model";
 
 async function run(
@@ -97,6 +116,41 @@ async function readAll(directory: string): Promise<string> {
 	return text;
 }
 
+/** Validate the exact user-stream JSON shape `website/src/ssr/changelog.rs` loads. */
+async function loadReleases(directory: string): Promise<ChangelogRelease[]> {
+	const releases: ChangelogRelease[] = [];
+	for await (const entry of Deno.readDir(directory)) {
+		if (!entry.isFile || !entry.name.endsWith(".json")) continue;
+		const parsed = JSON.parse(
+			await Deno.readTextFile(join(directory, entry.name)),
+		) as ChangelogRelease;
+		assert(
+			typeof parsed.title === "string" &&
+				/^\d+\.\d+\.\d+ \(\d{4}-\d{2}-\d{2}\)$/.test(parsed.title),
+			`${entry.name}: expected title "<semver> (YYYY-MM-DD)", got ${parsed.title}`,
+		);
+		assert(
+			Array.isArray(parsed.sections),
+			`${entry.name}: missing sections array`,
+		);
+		for (const section of parsed.sections) {
+			for (const item of section.entries) {
+				assert(
+					USER_CHANGE_TYPES.has(item.change_type),
+					`${entry.name}: non-user entry type ${item.change_type}`,
+				);
+				assertEquals(
+					item.stream,
+					"user",
+					`${entry.name}: expected user stream`,
+				);
+			}
+		}
+		releases.push(parsed);
+	}
+	return releases;
+}
+
 Deno.test("only user-stream notes reach the website's changelog", async () => {
 	const workspace = await Deno.makeTempDir({ prefix: "canvist-release-" });
 	try {
@@ -118,12 +172,12 @@ Deno.test("only user-stream notes reach the website's changelog", async () => {
 			"the SDK's developer note stays off the website",
 		);
 
-		// The page's loader accepts what monochange wrote.
+		// The website's strict user-stream schema accepts what monochange wrote.
 		const releases = await loadReleases(websiteChangelog);
 		const entries = releases.flatMap((release) =>
 			release.sections.flatMap((section) => section.entries)
 		);
-		assertEquals(entries.map((entry) => [entry.type, entry.summary]), [[
+		assertEquals(entries.map((entry) => [entry.change_type, entry.summary]), [[
 			"user_fix",
 			USER_NOTE,
 		]]);

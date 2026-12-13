@@ -1,0 +1,841 @@
+/* `.deck` (global.css) sets the width, gutter and chip gap, so chip edges meet the header on wide screens. */
+
+/* The page steps down the deck: Paper, the three services, then Paint. */
+/*
+ * On the shared 7:5 split, like the pricing promise: the title takes the
+ * wide column so it sets in two lines, its reason and the status legend
+ * sit beside it on the narrow one, top-aligned so the title's cap sits level
+ * with the reason's first line. Stacked, the two sit closer.
+ */
+.intro {
+	align-items: start;
+	row-gap: var(--s-5);
+}
+
+.intro__text {
+	display: grid;
+	gap: var(--s-5);
+}
+
+/* The type comes from `.page-title`; this title keeps a shorter measure. */
+.intro__title {
+	max-width: 13ch;
+}
+
+/* The pricing promise's size, so the two page heads read as one family. */
+.intro__body {
+	font-size: clamp(1.125rem, 1.45vw, 1.375rem);
+	line-height: 1.4;
+	max-width: 48ch;
+	text-wrap: pretty;
+}
+
+/*
+ * Tags in one column, meanings in the next, so every meaning starts on
+ * one edge whatever its tag's width; each tag sits on its meaning's
+ * first line.
+ */
+.legend {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: baseline;
+	gap: var(--s-2) var(--s-3);
+	font-size: var(--t-small);
+	color: var(--chip-muted);
+	/* The reason's measure, so the two blocks share a right edge. */
+	max-width: 36rem;
+}
+
+.legend div {
+	display: contents;
+}
+
+.legend dt {
+	justify-self: start;
+	color: var(--chip-fg);
+}
+
+.legend dd {
+	margin: 0;
+}
+
+.list {
+	display: grid;
+	gap: var(--section-gap);
+	padding: 0;
+	list-style: none;
+}
+
+/* Every row as tall as the tallest once rows go side-by-side, keeping one rhythm. */
+@media (min-width: 64.0625rem) {
+	.list {
+		grid-auto-rows: 1fr;
+	}
+
+	.list > li,
+	.list a {
+		height: 100%;
+	}
+}
+
+/*
+ * On the shared 5:7 split, so every tagline starts on the same line as the
+ * second column of every other page; the status and an arrow end the row.
+ */
+.list a {
+	align-items: center;
+	padding-inline: var(--chip-pad);
+	padding-block-end: var(--s-6);
+	row-gap: var(--s-3);
+	text-decoration: none;
+}
+
+/*
+ * Side by side the rivet sits centred beside the name, so the row can be short;
+ * stacked, the name keeps the chip's own room under the rivet.
+ */
+@media (min-width: 64.0625rem) {
+	.list a {
+		padding-block-start: var(--s-6);
+	}
+
+	.list a::before {
+		top: 50%;
+		translate: 0 -50%;
+	}
+}
+
+/*
+ * Drawn as tagline, then status and arrow at the row's end. It wraps, so
+ * at large text the status and arrow drop under the tagline instead of
+ * pushing out of the chip.
+ */
+.list__body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3) var(--s-4);
+	min-inline-size: 0;
+}
+
+.list__tagline {
+	order: -1;
+	flex: 1 1 12rem;
+	min-inline-size: 0;
+	margin-inline-end: auto;
+	padding-inline-end: var(--s-2);
+}
+
+/*
+ * The tag's cell is as wide as the widest tag, so every tag starts on
+ * one edge down the list and the arrows still end the rows.
+ */
+.list__tag {
+	flex: none;
+	display: flex;
+	min-inline-size: min(8rem, 100%);
+}
+
+.list__arrow {
+	width: 1.25rem;
+	height: 1.25rem;
+	flex: none;
+	transition: transform var(--dur-2) var(--ease-out);
+}
+
+/*
+ * Only the arrow moves on hover, so the chip's edge stays on the deck line;
+ * hover is for a fine pointer, so a tap never leaves an arrow shifted.
+ */
+@media (hover: hover) and (pointer: fine) {
+	.list a:hover .list__arrow {
+		transform: translateX(0.25rem);
+	}
+}
+
+/* A step below the page title, so the h1 stays the loudest line. */
+.list__name {
+	font-size: var(--t-2);
+	line-height: 1;
+	/* Every 48px name-level heading shares one weight (tokens.css). */
+	font-weight: var(--w-heading, 750);
+	letter-spacing: -0.03em;
+}
+
+.list__tagline {
+	font-size: var(--t-3);
+	line-height: 1.3;
+	text-wrap: balance;
+}
+
+/* Buttons under the title, as on the landing page's last chip. */
+.next {
+	display: grid;
+	gap: var(--s-5);
+}
+
+.next__title {
+	font-size: var(--t-2);
+	letter-spacing: -0.03em;
+	max-width: 24ch;
+}
+
+.next__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3) var(--s-4);
+}
+
+.next__actions svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.next__link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+}
+
+/* On Paint, the primary button is Paper, as on the landing page's last chip. */
+.next__primary {
+	--btn-bg: var(--paper);
+	--btn-fg: var(--paint);
+}
+
+/*
+ * Phones: the landing order (name and arrow on one row, then the status,
+ * then the tagline), and the actions fill the width with the text link
+ * centred under them, as on each service page.
+ */
+@media (max-width: 30rem) {
+	.list a {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "name arrow" "status status" "tagline tagline";
+		align-items: center;
+	}
+
+	.list__body {
+		display: contents;
+	}
+
+	.list__name {
+		grid-area: name;
+	}
+
+	.list__arrow {
+		grid-area: arrow;
+	}
+
+	.list__tag {
+		grid-area: status;
+		justify-self: start;
+		min-inline-size: 0;
+	}
+
+	.list__tagline {
+		grid-area: tagline;
+		margin: 0;
+		padding: 0;
+	}
+
+	.next__actions {
+		display: grid;
+		justify-items: stretch;
+	}
+
+	.next__actions .btn,
+	.next__link {
+		justify-content: center;
+	}
+}
+
+
+/* `.deck` (global.css) sets the width, gutter and chip gap, so chip edges meet the header on wide screens. */
+
+/* The shared 5:7 split: the pitch on the left, the code it takes on the right. */
+/*
+ * The breadcrumb and the name span the chip; below them the pitch and the
+ * code it takes start on one row, so the primary button sits in the first
+ * screen on a laptop and the right column has no empty quadrant.
+ */
+.service__hero {
+	align-items: start;
+	row-gap: var(--s-5);
+}
+
+/*
+ * Stacked, the name sits close over its tagline, as on /services; the
+ * sample below keeps the split's full gap.
+ */
+@media (max-width: 64rem) {
+	.service__hero {
+		row-gap: var(--s-4);
+	}
+
+	.service__sample {
+		margin-top: calc(var(--s-7) - var(--s-4));
+	}
+}
+
+/*
+ * The breadcrumb and status share the first row, the name the second; the
+ * status comes after the name in the source, so it's heard after it.
+ */
+.service__head {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-areas: "crumb status" "title title";
+	align-items: center;
+	gap: var(--s-4);
+}
+
+.service__crumb {
+	grid-area: crumb;
+}
+
+.service__title {
+	grid-area: title;
+}
+
+.service__status {
+	grid-area: status;
+	justify-self: start;
+}
+
+@media (max-width: 40rem) {
+	.service__head {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "crumb" "title" "status";
+		gap: var(--s-2);
+	}
+}
+
+.service__lead {
+	display: grid;
+	align-content: start;
+	gap: var(--s-4);
+}
+
+.service__actions {
+	margin-top: var(--s-2);
+}
+
+.service__crumb ol {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-2);
+	padding: 0;
+	list-style: none;
+	font-size: var(--t-small);
+	font-weight: var(--w-label);
+	color: var(--chip-muted);
+}
+
+.service__crumb li + li::before {
+	content: "/";
+	content: "/" / "";
+	margin-inline-end: var(--s-2);
+	color: color-mix(in oklab, var(--chip-muted) 65%, transparent);
+}
+
+.service__crumb a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2rem;
+	padding-inline: var(--s-1);
+	margin-inline: calc(var(--s-1) * -1);
+	color: var(--chip-fg);
+}
+
+@media (pointer: coarse) {
+	.service__crumb a {
+		min-height: 2.75rem;
+	}
+}
+
+.service__tagline {
+	font-size: var(--t-3);
+	line-height: 1.3;
+	font-weight: var(--w-strong);
+	letter-spacing: -0.01em;
+	max-width: 30ch;
+	text-wrap: balance;
+}
+
+/* Body size under the tagline, so the pitch reads as headline then detail. */
+.service__summary {
+	font-size: var(--t-body);
+	line-height: var(--lh-body);
+	max-width: 38em;
+	color: var(--chip-muted);
+	text-wrap: balance;
+}
+
+.service__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3) var(--s-4);
+}
+
+.service__actions svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+/* Stacked on a phone, the buttons share one width, as on the landing page. */
+@media (max-width: 30rem) {
+	.service__actions {
+		display: grid;
+		justify-items: stretch;
+	}
+
+	.service__actions .btn {
+		justify-content: center;
+	}
+
+	.service__pricing {
+		justify-content: center;
+	}
+}
+
+.service__pricing {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+	color: var(--chip-fg);
+}
+
+.service__note,
+.service__price {
+	font-size: var(--t-small);
+	color: var(--chip-muted);
+}
+
+/* A link in muted copy takes the full text colour at --w-strong, underlined (DESIGN.md). */
+.service__price a {
+	color: var(--chip-fg);
+	font-weight: var(--w-strong);
+	white-space: nowrap;
+}
+
+.service__body {
+	align-items: start;
+	row-gap: var(--s-5);
+}
+
+.service__h2 {
+	font-size: var(--t-2);
+	letter-spacing: -0.03em;
+}
+
+.service__does {
+	display: grid;
+	gap: var(--s-4);
+	padding: 0;
+	list-style: none;
+}
+
+.service__does li {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: baseline;
+	gap: var(--s-3);
+	font-size: var(--t-3);
+	line-height: 1.35;
+	/* Even lines at 24px, so none ends on a stub. */
+	text-wrap: balance;
+}
+
+/* Crisp Paint dots matching /pricing plan features (no coloured left-border stripes). */
+.service__does li::before {
+	content: "";
+	width: 0.45em;
+	height: 0.45em;
+	border-radius: 50%;
+	background: var(--accent);
+	transform: translateY(-0.1em);
+}
+
+@media (forced-colors: active) {
+	.service__does li::before {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+}
+
+/*
+ * Framed like a docs code block: one raised panel with a hairline edge, a
+ * header bar (what it does on the left, the language on the right), then
+ * the code on the docs' system: the brand theme, 0.875rem on 1.6.
+ */
+.service__sample {
+	display: grid;
+	align-content: start;
+	gap: var(--s-3);
+}
+
+.service__sample-note {
+	font-size: var(--t-small);
+	line-height: 1.5;
+	color: var(--chip-muted);
+	max-width: 52ch;
+	text-wrap: pretty;
+}
+
+/* Links in muted copy: full text colour, strong, underlined, never split (DESIGN.md). */
+.service__sample-note a {
+	color: var(--chip-fg);
+	font-weight: var(--w-strong);
+	white-space: nowrap;
+}
+
+/* Package names and branches read as code, as in the docs, and stay whole. */
+.service__sample-note code {
+	font-family: var(--font-mono);
+	font-size: 0.9em;
+	white-space: nowrap;
+}
+
+/* The caption and the Copy pill share the bar; the code spans below. */
+.service__example {
+	/* The docs' code-panel insets: the code's own inset, and the pill's side padding. */
+	--code-pad: var(--s-5);
+	--pill-pad: var(--s-3);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	border: 1px solid var(--line-card);
+	border-radius: var(--r-2);
+	background: var(--surface-code-on-chip);
+	color: var(--text);
+	box-shadow: var(--shadow-sheet);
+	overflow: hidden;
+}
+
+/* As in the docs: the language leads the bar, then what the sample does. */
+.service__example figcaption {
+	grid-row: 1;
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+	min-height: 2.75rem;
+	padding: 6px var(--code-pad);
+	border-bottom: 1px solid var(--line-card);
+	font-size: var(--t-micro);
+	font-weight: var(--w-label);
+	color: var(--text-muted);
+}
+
+.service__lang {
+	flex: none;
+	font-weight: var(--w-label);
+}
+
+.service__caption {
+	min-width: 0;
+	font-weight: var(--w-text);
+}
+
+.service__caption::before {
+	content: "·";
+	content: "·" / "";
+	margin-inline-end: var(--s-2);
+}
+
+/*
+ * On a phone the bar shows the language and Copy only, as the docs do: the
+ * caption stays for screen readers, so the figure keeps its name.
+ */
+@media (max-width: 30rem) {
+	.service__example {
+		--code-pad: var(--s-3);
+		--pill-pad: var(--s-2);
+	}
+
+	.service__caption {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+	}
+}
+
+/*
+ * The docs' Copy pill and header: the pill's label ends as far from the
+ * panel's edge as the language starts (the code's inset, less the pill's
+ * padding and border).
+ */
+.service__tools {
+	grid-row: 1;
+	grid-column: 2;
+	display: flex;
+	align-items: center;
+	padding: 6px max(12px, calc(var(--code-pad) - var(--pill-pad) - 1px)) 6px 0;
+	border-bottom: 1px solid var(--line-card);
+}
+
+.service__copy {
+	min-height: 2rem;
+	padding: 0 var(--pill-pad);
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	background: var(--surface-code-on-chip);
+	color: var(--text-muted);
+	font: inherit;
+	font-size: var(--t-micro);
+	font-weight: var(--w-label);
+	cursor: pointer;
+	transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+
+/* Keep the focus ring inside the header bar so overflow: hidden never clips it. */
+.service__copy:focus-visible {
+	outline-offset: 1px;
+}
+
+.service__copy-words {
+	display: grid;
+	justify-items: center;
+}
+
+.service__copy-sizer,
+.service__copy-label {
+	grid-area: 1 / 1;
+}
+
+.service__copy-sizer {
+	visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.service__copy:hover {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+}
+
+@media (pointer: coarse) {
+	.service__copy {
+		min-height: 2.75rem;
+	}
+}
+
+.service__example .astro-code {
+	grid-column: 1 / -1;
+	padding: var(--s-4) var(--code-pad);
+	/* The docs' scroll shadows: a soft edge on the side with more code. */
+	--code-bg: var(--surface-code-on-chip);
+	--code-shade: color-mix(in oklab, var(--text) 18%, transparent);
+	--code-shade-w: 0.75rem;
+	background:
+		linear-gradient(to right, var(--code-bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
+		linear-gradient(to left, var(--code-bg) 30%, transparent) right / 2.5rem 100% no-repeat local,
+		radial-gradient(farthest-side at 0 50%, var(--code-shade), transparent) left / var(--code-shade-w) 100% no-repeat scroll,
+		radial-gradient(farthest-side at 100% 50%, var(--code-shade), transparent) right / var(--code-shade-w) 100% no-repeat scroll,
+		var(--code-bg);
+	color: light-dark(var(--shiki-light), var(--shiki-dark));
+	overflow-x: auto;
+	font-size: 0.875rem;
+	line-height: 1.6;
+	tab-size: 2;
+	scrollbar-width: thin;
+	scrollbar-color: var(--line) transparent;
+}
+
+@media (max-width: 30rem) {
+	.service__example .astro-code {
+		font-size: var(--t-micro);
+		--code-shade: color-mix(in oklab, var(--text) 26%, transparent);
+		--code-shade-w: 1.5rem;
+	}
+}
+
+.service__example .astro-code span[style*="--shiki-light"] {
+	color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+.service__example .astro-code span[style*="--shiki-light-font-style:italic"] {
+	font-style: italic;
+}
+
+.service__example .astro-code code {
+	font-size: inherit;
+}
+
+/*
+ * Paint in both themes, so the page never flips to a pale slab in dark
+ * mode. On the shared 5:7 split like FreeForever and the landing CTA: the
+ * title on the left, its reason and links on the 656 line, the title's cap
+ * level with the first line of the reason. Stacked, they sit closer.
+ */
+.selfhost {
+	align-items: start;
+	row-gap: var(--s-4);
+}
+
+.selfhost__text {
+	display: grid;
+	gap: var(--s-4);
+}
+
+/* A step below the page title, as the services page's closing chip is. */
+.selfhost__title {
+	font-size: var(--t-2);
+	letter-spacing: -0.03em;
+	max-width: 12ch;
+	text-wrap: balance;
+}
+
+/* About 50 characters a line, like the other display-size ledes. */
+.selfhost__body {
+	font-size: var(--t-3);
+	line-height: 1.4;
+	max-width: 42ch;
+}
+
+.selfhost__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2) var(--s-6);
+	font-weight: var(--w-strong);
+}
+
+.selfhost__links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2rem;
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+	.selfhost__links a {
+		min-height: 2.75rem;
+	}
+}
+
+.service__others {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-rows: repeat(3, auto);
+	gap: var(--section-gap);
+}
+
+/*
+ * The other services, each a chip from the deck, rivet and all. Each card
+ * reads like a landing-page service row: name and arrow, status, tagline,
+ * on three shared tracks so the two cards line up whatever wraps.
+ */
+.service__others a {
+	display: grid;
+	grid-row: span 3;
+	grid-template-rows: subgrid;
+	row-gap: var(--s-2);
+	align-content: start;
+	text-decoration: none;
+	transition: transform var(--dur-1) var(--ease-out);
+}
+
+.service__other-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-3);
+}
+
+.service__other-status {
+	display: flex;
+	align-items: start;
+}
+
+.service__other-line {
+	text-wrap: pretty;
+}
+
+.service__other-arrow {
+	width: 1.25rem;
+	height: 1.25rem;
+	flex: none;
+	transition: transform var(--dur-2) var(--ease-out);
+}
+
+/* Hover lifts only where a pointer hovers, so a tap never leaves a card raised. */
+@media (hover: hover) and (pointer: fine) {
+	.service__others a:hover {
+		transform: translateY(-4px);
+	}
+
+	.service__others a:hover .service__other-arrow {
+		transform: translateX(0.25rem);
+	}
+}
+
+.service__other-name {
+	font-size: var(--t-2);
+	/* Every 48px name-level heading shares one weight (tokens.css). */
+	font-weight: var(--w-heading, 750);
+	letter-spacing: -0.03em;
+	line-height: 1;
+}
+
+@media (max-width: 56rem) {
+	.service__others {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+
+/* canvist Paint code-highlighting palette for leptoskit_docs (arborium `.hl-*` tokens) */
+.hl-comment,
+.hl-comment-documentation {
+	color: light-dark(#6b6584, #948daf);
+}
+.hl-keyword,
+.hl-keyword-control,
+.hl-keyword-function,
+.hl-keyword-operator,
+.hl-keyword-return,
+.hl-keyword-type,
+.hl-keyword-modifier,
+.hl-keyword-import,
+.hl-tag,
+.hl-property,
+.hl-boolean {
+	color: light-dark(#3b2cf5, #a49cff);
+}
+.hl-string,
+.hl-string-special,
+.hl-escape,
+.hl-character {
+	color: light-dark(#4d4762, #b9b3d3);
+}
+.hl-function,
+.hl-function-builtin,
+.hl-function-method,
+.hl-function-macro,
+.hl-type,
+.hl-type-builtin,
+.hl-constructor,
+.hl-constant,
+.hl-constant-builtin,
+.hl-number,
+.hl-attribute,
+.hl-module,
+.hl-namespace,
+.hl-variable-builtin {
+	color: light-dark(#6355d4, #cfc8ff);
+}
+.hl-markup-heading,
+.hl-markup-strong {
+	color: light-dark(#3b2cf5, #a49cff);
+	font-weight: var(--w-strong);
+}

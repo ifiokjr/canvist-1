@@ -1,0 +1,76 @@
+[package]
+name = "canvist_website"
+version = "0.1.4"
+authors.workspace = true
+categories = ["web-programming", "web-programming::http-server", "wasm"]
+edition.workspace = true
+homepage.workspace = true
+include = ["src/**/*.rs", "Cargo.toml", "leptoskit.toml", "PRODUCT.md", "DESIGN.md"]
+license.workspace = true
+publish = false
+repository.workspace = true
+rust-version.workspace = true
+description = "canvist.dev: the marketing site, docs, live playground, and admin console built on LeptosKit"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "canvist-website"
+path = "src/main.rs"
+required-features = ["ssr"]
+
+[dependencies]
+axum = { workspace = true, features = ["http1", "http2", "json", "query", "tokio"], optional = true }
+canvist_headless = { workspace = true, features = ["collab-local", "full", "journal"] }
+canvist_layout = { workspace = true, features = ["editor", "ink", "json", "kinetic", "tables", "theme-extensions"] }
+leptoskit_axum = { workspace = true, optional = true }
+leptoskit_docs = { workspace = true, optional = true }
+leptoskit_web = { workspace = true }
+reqwest = { workspace = true, features = ["rustls-tls-webpki-roots", "stream"], optional = true }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true, features = ["std"] }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"], optional = true }
+tower = { workspace = true, features = ["limit", "load-shed", "util"], optional = true }
+tower-http = { workspace = true, features = ["compression-br", "compression-gzip", "fs", "limit", "set-header", "timeout"], optional = true }
+tracing = { workspace = true, features = ["std"], optional = true }
+tracing-subscriber = { workspace = true, features = ["env-filter", "fmt", "json", "std"], optional = true }
+unicode-segmentation = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = { workspace = true, optional = true }
+js-sys = { workspace = true, features = ["std"], optional = true }
+wasm-bindgen = { workspace = true, features = ["std"], optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = ["AddEventListenerOptions", "Animation", "Blob", "BlobPropertyBag", "CanvasRenderingContext2d", "Clipboard", "ClipboardEvent", "CompositionEvent", "ContextAttributes2d", "CssStyleDeclaration", "CustomEvent", "CustomEventInit", "DataTransfer", "Document", "DomRect", "DomStringMap", "DomTokenList", "Element", "Event", "EventInit", "EventTarget", "FocusEvent", "Headers", "History", "HtmlAnchorElement", "HtmlButtonElement", "HtmlCanvasElement", "HtmlDetailsElement", "HtmlDialogElement", "HtmlElement", "HtmlFormElement", "HtmlInputElement", "HtmlSelectElement", "HtmlSourceElement", "HtmlTextAreaElement", "InputEvent", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "KeyboardEvent", "Location", "MediaQueryList", "MouseEvent", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "Range", "Request", "RequestCredentials", "RequestInit", "RequestMode", "ResizeObserver", "ResizeObserverEntry", "Response", "ScrollBehavior", "ScrollIntoViewOptions", "ScrollLogicalPosition", "Selection", "Storage", "SvgElement", "TextMetrics", "Url", "UrlSearchParams", "ValidityState", "WheelEvent", "Window", "console"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "test-util"] }
+tower = { workspace = true, features = ["util"] }
+
+[features]
+default = []
+ssr = [
+	"dep:axum",
+	"dep:leptoskit_axum",
+	"dep:leptoskit_docs",
+	"dep:reqwest",
+	"dep:tokio",
+	"dep:tower",
+	"dep:tower-http",
+	"dep:tracing",
+	"dep:tracing-subscriber",
+	"leptoskit_web/axum",
+]
+hydrate = [
+	"dep:console_error_panic_hook",
+	"dep:js-sys",
+	"dep:wasm-bindgen",
+	"dep:wasm-bindgen-futures",
+	"dep:web-sys",
+	"leptoskit_web/hydrate",
+]
+
+[lints]
+workspace = true

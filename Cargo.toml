@@ -25,6 +25,7 @@ members = [
 	"services/cloud",
 	"services/dictation",
 	"tools/footage",
+	"website",
 ]
 default-members = [
 	"crates/canvist",
@@ -48,6 +49,7 @@ default-members = [
 	"docs",
 	"services/cloud",
 	"services/dictation",
+	"website",
 ]
 resolver = "2"
 
@@ -66,6 +68,7 @@ rust-version = "1.95.0"
 [workspace.dependencies]
 axum = { default-features = false, version = "^0.8" }
 base64 = { default-features = false, version = "^0.22" }
+console_error_panic_hook = { default-features = false, version = "^0.1" }
 deadpool-postgres = { default-features = false, version = "^0.14" }
 divan = { default-features = false, version = "^0.1" }
 flutter_rust_bridge = { default-features = true, version = "=2.13.0" }
@@ -77,6 +80,8 @@ insta = { default-features = false, version = "^1" }
 js-sys = { default-features = false, version = "^0.3" }
 kurbo = { default-features = false, version = "^0.13" }
 leptoskit_axum = { default-features = false, version = "^0.5" }
+leptoskit_docs = { default-features = false, version = "^0.5" }
+leptoskit_web = { default-features = false, version = "^0.5" }
 playwright-rs = { default-features = false, version = "^0.20" }
 proptest = { default-features = false, version = "^1" }
 reqwest = { default-features = false, version = "^0.12" }

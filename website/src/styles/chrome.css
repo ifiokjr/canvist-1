@@ -1,0 +1,292 @@
+.site-header {
+	position: relative;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: var(--s-4);
+	max-width: var(--frame-max);
+	margin-inline: auto;
+	padding: var(--s-4) var(--gutter);
+}
+
+.site-header__logo {
+	display: block;
+	flex: none;
+	width: 7.5rem;
+	padding-block: var(--s-2);
+	border-radius: var(--r-1);
+}
+
+/* The lockup's "c" starts 2.1% into its box; pull the ink onto the frame edge. */
+.site-header__logo svg {
+	width: 100%;
+	height: auto;
+	translate: -2.1% 0;
+}
+
+.site-header__nav {
+	margin-left: auto;
+}
+
+/* Wraps rather than running off the screen when text is set very large. */
+.site-header__nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--s-1);
+	padding: 0;
+	list-style: none;
+}
+
+.site-header__nav a {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	min-height: 2.75rem;
+	padding: 0 var(--s-3);
+	border-radius: 999px;
+	font-weight: var(--w-label);
+	font-size: var(--t-small);
+	text-decoration: none;
+	transition:
+		background-color var(--dur-1) var(--ease-out),
+		transform var(--dur-1) var(--ease-out);
+}
+
+/* In em, so the mark grows with the text (it is the whole link on a phone). */
+.site-header__gh svg {
+	width: 1.2em;
+	height: 1.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.site-header__nav a:hover {
+		background: color-mix(in oklab, var(--text) 7%, transparent);
+	}
+}
+
+.site-header__nav a[aria-current] {
+	background: var(--text);
+	color: var(--page);
+}
+
+@media (max-width: 40rem) {
+	.site-header {
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding-bottom: var(--s-2);
+	}
+
+	.site-header__logo {
+		width: 6.25rem;
+	}
+
+	/*
+	 * The links' text lines up with the logo; their pills (hover, current
+	 * page) hang into the margin by the links' padding, as optical
+	 * alignment asks.
+	 */
+	.site-header__nav {
+		--nav-pad: var(--s-3);
+		order: 3;
+		width: 100%;
+		margin-inline-start: calc(-1 * var(--nav-pad));
+	}
+
+	.site-header__nav ul {
+		justify-content: flex-start;
+	}
+
+	.site-header__nav a {
+		padding: 0 var(--nav-pad);
+	}
+
+	.site-header__nav .site-header__gh {
+		min-width: 2.75rem;
+		justify-content: center;
+		padding: 0;
+	}
+
+	.site-header__gh span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+	}
+}
+
+/* Five links share one row on phones. */
+@media (max-width: 26.25rem) {
+	.site-header__nav ul {
+		gap: 0;
+	}
+
+	.site-header__nav {
+		--nav-pad: var(--s-2);
+	}
+
+	.site-header__nav a {
+		font-size: 0.875rem;
+	}
+}
+
+@media (max-width: 21.25rem) {
+	.site-header__nav {
+		--nav-pad: var(--s-1);
+	}
+}
+
+
+.site-footer {
+	padding: var(--s-8) var(--gutter) var(--s-7);
+	color: var(--text-muted);
+	font-size: var(--t-small);
+}
+
+/*
+ * On the deck's grid: the brand starts at the chip's outer edge (where the
+ * header logo sits), and the links start on the shared 5:7 split line, the
+ * same line every two-column chip above uses. The middle tracks are the
+ * ones `.split` makes inside a chip's padding.
+ */
+.site-footer__inner {
+	display: grid;
+	grid-template-columns: var(--chip-pad) minmax(0, 5fr) var(--s-8) minmax(0, 7fr) var(--chip-pad);
+	row-gap: var(--s-7);
+	max-width: calc(var(--content) + 2 * var(--chip-pad));
+	margin-inline: auto;
+}
+
+.site-footer__brand {
+	grid-column: 1 / 3;
+}
+
+.site-footer__links {
+	grid-column: 4;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--s-7) var(--s-6);
+}
+
+.site-footer__logo {
+	display: block;
+	width: 8rem;
+	margin-bottom: var(--s-4);
+	border-radius: var(--r-1);
+}
+
+/* As in the header: the "c" meets the frame edge, not the lockup's box. */
+.site-footer__logo svg {
+	width: 100%;
+	height: auto;
+	translate: -2.1% 0;
+}
+
+.site-footer__brand p {
+	max-width: 34ch;
+}
+
+.site-footer h2 {
+	margin-bottom: var(--s-2);
+	color: var(--text);
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+	letter-spacing: 0;
+}
+
+.site-footer ul {
+	display: grid;
+	gap: var(--s-1);
+	padding: 0;
+	list-style: none;
+}
+
+.site-footer a {
+	display: inline-flex;
+	align-items: center;
+	padding-block: var(--s-1);
+	text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.site-footer a:hover {
+		color: var(--text);
+		text-decoration: underline;
+	}
+}
+
+@media (pointer: coarse) {
+	.site-footer ul {
+		gap: 0;
+	}
+
+	.site-footer__logo,
+	.site-footer__links a {
+		min-height: 2.75rem;
+	}
+
+	.site-footer__logo {
+		display: inline-flex;
+		align-items: center;
+	}
+}
+
+/*
+ * The footer stacks at one width on every page, the landing's (56 rem,
+ * where `.split--late` and the hero stack), so it never changes shape
+ * between pages at the same window size: the brand, then the links.
+ */
+@media (max-width: 56rem) {
+	.site-footer__inner {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.site-footer__brand,
+	.site-footer__links {
+		grid-column: 1;
+	}
+
+	.site-footer__links {
+		max-width: 32rem;
+	}
+}
+
+
+.theme-toggle {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 2.75rem;
+	height: 2.75rem;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix(in oklab, var(--text) 7%, transparent);
+	color: var(--text);
+	cursor: pointer;
+	transition: transform var(--dur-2) var(--ease-out);
+}
+
+/* In rem, so the glyph grows with the reader's text size, as the button does. */
+.theme-toggle svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.theme-toggle:hover {
+		transform: rotate(180deg);
+	}
+}
+
+@media (hover: none) {
+	.theme-toggle {
+		transition-duration: var(--dur-1);
+	}
+}
+
+@media (max-width: 40rem) {
+	.theme-toggle {
+		margin-left: auto;
+	}
+}

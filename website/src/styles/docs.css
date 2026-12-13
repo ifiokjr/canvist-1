@@ -15,7 +15,7 @@
 	font-style: normal;
 	font-display: optional;
 	font-weight: 400 700;
-	src: url("../fonts/geist-mono-box.woff2") format("woff2-variations");
+	src: url("/assets/fonts/geist-mono-box.woff2") format("woff2-variations");
 	unicode-range: U+2500-257F, U+25B2, U+25B6, U+25B8, U+25BA, U+25BC, U+25C0, U+25C2, U+25C4;
 }
 
@@ -29,7 +29,7 @@
 	font-style: normal;
 	font-display: optional;
 	font-weight: 400 700;
-	src: url("../fonts/geist-mono-symbols.woff2") format("woff2-variations");
+	src: url("/assets/fonts/geist-mono-symbols.woff2") format("woff2-variations");
 	unicode-range: U+A9, U+AB, U+AE, U+B1-B3, U+BB-BE, U+2039-203A, U+2122, U+2191, U+2193;
 }
 

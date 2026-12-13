@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Astro (static output, islands only where needed), Rive for the hero mark animation, CSS transitions for section arrivals (no GSAP). Hosted on LeptosKit Cloud as the `canvist-website` project alongside `canvist-cloud` and `canvist-dictation` in `leptoskit.workspace.toml`; the docs site builds into the same site at `/docs` alongside the interactive `/playground` and private `/admin` console.
+Pure-Rust LeptosKit (`leptoskit_web` SSR + `wasm32` islands, `leptoskit_axum` server, `leptoskit_docs` documentation renderer, and native `canvist_headless` + `canvist_layout` Canvas2D editors), CSS animations for the hero Wet Caret and section arrivals (no Astro, Deno, Node, Caddy, Rive, or GSAP). Hosted on LeptosKit Cloud as the `canvist-website` project alongside `canvist-cloud` and `canvist-dictation` in `leptoskit.workspace.toml`; the docs site serves at `/docs` alongside the interactive `/playground` and private `/admin` console.
 
 ## Users
 

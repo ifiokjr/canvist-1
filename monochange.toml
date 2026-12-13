@@ -91,8 +91,8 @@ user_change = { bump = "minor", section = "user_changed", stream = "user", descr
 pricing = { bump = "minor", section = "user_pricing", stream = "user", description = "A change to plans, prices, included usage, limits, or billing" }
 
 # The website's changelog: one JSON file per app release, user stream only.
-# `website/src/content.config.ts` loads these files into the `changelog`
-# collection that `/changelog` renders.
+# `website/src/ssr/changelog.rs` loads these files for `/changelog` and rejects
+# any non-user entry type.
 [changelog.outputs.website]
 stream = "user"
 targets = ["app"]
@@ -746,9 +746,8 @@ changelog = { path = "changelog.md", format = "keep_a_changelog", include = "all
 # App: the website and canvist Cloud, deployed to LeptosKit Cloud
 # =============================================================================
 
-[package.website]
+[package."rust:canvist_website"]
 path = "website"
-type = "npm"
 publish = { enabled = false }
 changelog = false
 
@@ -761,7 +760,7 @@ publish = { enabled = false }
 changelog = false
 
 [group.app]
-packages = ["rust:canvist_cloud", "website"]
+packages = ["rust:canvist_cloud", "rust:canvist_website"]
 tag = true
 release = true
 version_format = "namespaced"

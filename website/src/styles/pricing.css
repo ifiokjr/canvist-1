@@ -1,0 +1,738 @@
+/* `.deck` (global.css) sets the width, gutter and chip gap, so chip edges meet the header on wide screens. */
+
+/* ---------- The promise, before anything costs money ---------- */
+
+/*
+ * Sized so the plan prices start inside the first viewport on a laptop:
+ * the promise and its reason sit side by side, with a shorter chip.
+ */
+.promise {
+	/* Top-aligned, as on /services and /changelog: the title's cap meets the reason's first line. */
+	align-items: start;
+	/* The shared 7:5 split sets the columns; stacked, the two sit closer. */
+	row-gap: var(--s-4);
+	padding-block-end: var(--s-6);
+}
+
+/* The type comes from `.page-title`; the promise only drops the measure. */
+.promise__title {
+	max-width: none;
+}
+
+/*
+ * On a phone the promise keeps one line of reason, so the first plan's
+ * price shows in the first screen; the full sentence returns from 40rem,
+ * and its facts (Unlicense, no keys or seats) are in the first FAQ answer
+ * at every width.
+ */
+.promise__short {
+	display: none;
+}
+
+/* Every fact the long line drops is in the plans footnote and the first FAQ answer. */
+@media (max-width: 40rem) {
+	.promise__long {
+		display: none;
+	}
+
+	.promise__short {
+		display: inline;
+	}
+}
+
+.promise__body {
+	font-size: clamp(1.125rem, 1.45vw, 1.375rem);
+	line-height: 1.4;
+	max-width: 48ch;
+	/* Balanced, so the first paragraph never ends on "for you." alone. */
+	text-wrap: balance;
+}
+
+/* ---------- Plans ---------- */
+
+.plans-section {
+	display: grid;
+	gap: var(--s-4);
+}
+
+.plans-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: end;
+	gap: var(--s-4) var(--s-6);
+}
+
+
+.plans-title {
+	font-size: var(--t-2);
+	font-weight: var(--w-heading, 750);
+	letter-spacing: -0.03em;
+}
+
+/* A quiet panel led by the same status tag every preview claim carries. */
+.preview-flag {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--s-2) var(--s-3);
+	padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
+	border-radius: var(--r-2);
+	background: color-mix(in oklab, var(--chip-fg) 6%, transparent);
+	color: var(--chip-muted);
+	font-size: var(--t-small);
+}
+
+/* A step stronger than the accent in dark, so the small tag clears AA with room. */
+.preview-flag .status {
+	flex: none;
+	color: light-dark(var(--paint), var(--chip-5));
+}
+
+.billing {
+	display: inline-flex;
+	width: fit-content;
+	padding: var(--s-1);
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--text) 8%, transparent);
+}
+
+.billing button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	min-height: 2.75rem;
+	padding: 0 var(--s-5);
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	font-weight: var(--w-strong);
+	cursor: pointer;
+	transition:
+		background-color var(--dur-1) var(--ease-out),
+		color var(--dur-1) var(--ease-out),
+		transform var(--dur-1) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.billing button[aria-checked="false"]:hover {
+		background: color-mix(in oklab, var(--text) 7%, transparent);
+	}
+}
+
+.billing button[aria-checked="true"] {
+	background: var(--text);
+	color: var(--page);
+}
+
+.billing__save {
+	font-size: var(--t-micro);
+	font-weight: var(--w-label);
+	opacity: 0.85;
+}
+
+/*
+ * Each card spans six shared rows (name, pitch, price, MADs, features,
+ * next step), so prices, rules and buttons line up across the row.
+ */
+.plans {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--s-3);
+	padding: 0;
+	list-style: none;
+}
+
+.plan {
+	position: relative;
+	display: grid;
+	grid-row: span 6;
+	grid-template-rows: subgrid;
+	row-gap: var(--s-3);
+	padding: 2.5rem var(--s-5) var(--s-5);
+	border-radius: var(--r-2);
+	/* Lifted off chip 1 in both themes using shared elevation tokens. */
+	background: var(--surface-card);
+	box-shadow: inset 0 0 0 1px var(--line-card);
+}
+
+.plan::before {
+	content: "";
+	position: absolute;
+	top: var(--s-3);
+	left: var(--s-3);
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 50%;
+	/* A hole to the chip behind in light; in dark the page shows through, ringed by the card edge, so it reads on the lifted card. */
+	background: light-dark(var(--chip-1), var(--page));
+	box-shadow: inset 0 0 0 1.5px light-dark(color-mix(in oklab, var(--text) 14%, transparent), #4a4362);
+}
+
+.plan[data-highlighted] {
+	outline: 3px solid var(--accent);
+	outline-offset: -3px;
+}
+
+.plan__name {
+	font-size: var(--t-3);
+}
+
+.plan__pitch {
+	color: var(--text-muted);
+	line-height: 1.4;
+	font-size: var(--t-small);
+	/* Even lines, so a pitch never ends on "your app." alone. */
+	text-wrap: balance;
+}
+
+/* The amount and "/ month" never part; Enterprise's "From" sits above them. */
+.plan__price {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: baseline;
+	align-self: end;
+	column-gap: var(--s-2);
+}
+
+.plan__amount {
+	font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+	font-weight: var(--w-display);
+	line-height: 1.05;
+	letter-spacing: -0.04em;
+	font-variant-numeric: tabular-nums;
+}
+
+.plan__from {
+	grid-column: 1 / -1;
+	color: var(--text-muted);
+	font-size: var(--t-small);
+}
+
+.plan__per {
+	color: var(--text-muted);
+	font-size: var(--t-small);
+	white-space: nowrap;
+}
+
+/*
+ * How the price is billed, under the monthly figure: "Billed monthly", or
+ * the yearly charge on annual billing. Every card has the line, so the
+ * toggle never moves the cards and the price rows match on the subgrid.
+ */
+.plan__yearly {
+	grid-column: 1 / -1;
+	font-size: var(--t-small);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.plan__mads {
+	color: var(--accent);
+	font-weight: var(--w-strong);
+}
+
+.plan__features {
+	display: grid;
+	align-content: start;
+	gap: var(--s-2);
+	padding: var(--s-3) 0 0;
+	border-top: 1px solid var(--line);
+	list-style: none;
+	font-size: var(--t-small);
+}
+
+.plan__features li {
+	padding-left: 1.1em;
+	text-indent: -1.1em;
+	/* Even lines, so a bullet never ends on one word. */
+	text-wrap: balance;
+}
+
+/* The next step: one button per card, on one shared line, so every card ends level. */
+.plan__next {
+	display: grid;
+	align-content: start;
+	gap: var(--s-2);
+}
+
+.plan__cta {
+	justify-content: center;
+}
+
+.plan__cta svg,
+.calc__cta svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.plan__features li::before {
+	content: "";
+	display: inline-block;
+	width: 0.55em;
+	height: 0.55em;
+	margin-right: 0.55em;
+	border-radius: 50%;
+	background: var(--accent);
+}
+
+/*
+ * The terms run under the first two cards (half the row, one card gap
+ * split), so they read as the row's footnote rather than a stray column;
+ * on two-up and phone grids they take the full width up to about 75 characters.
+ */
+.plans-footnote {
+	color: var(--chip-muted);
+	font-size: var(--t-small);
+	/* About 75 characters: Bricolage's "0" is wide, so 56ch, not 64. */
+	max-width: 56ch;
+	text-wrap: pretty;
+}
+
+@media (min-width: 72.0625rem) {
+	.plans-footnote {
+		max-width: min(56ch, calc(50% - var(--s-3) / 2));
+	}
+}
+
+/* A link in muted copy takes the full text colour at --w-strong, underlined (DESIGN.md). */
+.plans-footnote a {
+	color: var(--chip-fg, var(--text));
+	font-weight: var(--w-strong);
+}
+
+/* ---------- Calculator ---------- */
+
+/* Chip 3 steps the ramp in both themes, so dark mode never flashes a pale slab. */
+/* The shared 5:7 split, so the second column lines up with the landing page. */
+.calc {
+	align-items: start;
+}
+
+.calc__intro {
+	display: grid;
+	align-content: start;
+	gap: var(--s-4);
+}
+
+/* Every plan at this usage, then the billing note: the comparison. */
+.calc__compare {
+	display: grid;
+	gap: var(--s-4);
+}
+
+/*
+ * Side by side, the left column reads as explanation then comparison, the
+ * right as input, result and next step, so both columns end near one line
+ * instead of the question floating over empty lilac. Stacked, the
+ * comparison follows the result it explains. The source order is intro,
+ * input and result, comparison, then the next step, so tab and reading
+ * order end on the button in both layouts.
+ */
+.calc {
+	row-gap: var(--s-6);
+}
+
+@media (max-width: 64rem) {
+	.calc__cta {
+		margin-top: calc(var(--s-4) - var(--s-6));
+	}
+}
+
+@media (min-width: 64.0625rem) {
+	.calc {
+		grid-template-areas: "intro panel" "compare panel" "compare cta";
+		grid-template-rows: auto 1fr auto;
+		row-gap: var(--s-4);
+	}
+
+	.calc__cta {
+		grid-area: cta;
+	}
+
+	.calc__intro {
+		grid-area: intro;
+	}
+
+	.calc__panel {
+		grid-area: panel;
+	}
+
+	.calc__compare {
+		grid-area: compare;
+		align-self: end;
+	}
+}
+
+.calc__intro p {
+	max-width: 38ch;
+	color: var(--chip-muted);
+}
+
+/* The same step as every other h2 on the page, below the h1. */
+.calc__title {
+	font-size: var(--t-2);
+	max-width: 10ch;
+	letter-spacing: -0.03em;
+}
+
+.calc__panel {
+	display: grid;
+	gap: var(--s-4);
+}
+
+.calc__label {
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+}
+
+.calc__inputs {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 9rem;
+	gap: var(--s-4);
+	align-items: center;
+}
+
+/*
+ * A drawn slider: the browser's default track is under 3:1 on the lilac
+ * chip, so its end point vanished. The track is an outline that mixes the
+ * chip's text into the chip (over 4.5:1 in both themes), hollow where it
+ * is unfilled and solid accent up to the thumb, so the two halves differ
+ * by shape, not only by colour. `--range-fill` comes from the script;
+ * Firefox paints its own progress part.
+ */
+.calc__range {
+	--range-track: color-mix(in oklab, var(--chip-fg) 62%, var(--chip-bg));
+	--range-fill: 50%;
+	width: 100%;
+	height: 2.75rem;
+	margin: 0;
+	appearance: none;
+	background: transparent;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
+.calc__range::-webkit-slider-runnable-track {
+	height: 0.5rem;
+	border-radius: 999px;
+	background: linear-gradient(to right, var(--accent) 0 var(--range-fill), transparent var(--range-fill) 100%);
+	box-shadow: inset 0 0 0 1.5px var(--range-track);
+}
+
+.calc__range::-webkit-slider-thumb {
+	appearance: none;
+	width: 1.375rem;
+	height: 1.375rem;
+	margin-top: -0.4375rem;
+	border: 3px solid var(--chip-bg);
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
+.calc__range::-moz-range-track {
+	box-sizing: border-box;
+	height: 0.5rem;
+	border: 1.5px solid var(--range-track);
+	border-radius: 999px;
+	background: transparent;
+}
+
+.calc__range::-moz-range-progress {
+	height: 0.5rem;
+	border-radius: 999px;
+	background: var(--accent);
+}
+
+.calc__range::-moz-range-thumb {
+	width: 1rem;
+	height: 1rem;
+	border: 3px solid var(--chip-bg);
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* High Contrast draws the system slider, which it colours itself. */
+@media (forced-colors: active) {
+	.billing,
+	.plan {
+		border: 1px solid CanvasText;
+	}
+
+	.plan[data-highlighted] {
+		outline-color: Highlight;
+	}
+
+	.billing button[aria-checked="true"] {
+		forced-color-adjust: none;
+		background: Highlight;
+		color: HighlightText;
+	}
+
+	.billing__save {
+		opacity: 1;
+	}
+
+	.plan__features li::before {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+
+	.calc__range {
+		appearance: auto;
+	}
+
+	/* The result's Paint fill becomes Canvas, so give it an edge. */
+	.calc__result {
+		border: 1px solid CanvasText;
+	}
+
+	/* Forced backgrounds would erase the bars: draw the track, fill in text colour, the pick in Highlight. */
+	.calc__bar-track {
+		border: 1px solid CanvasText;
+	}
+
+	.calc__bar-fill {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+
+	.calc__bars li[data-best] .calc__bar-fill {
+		background: Highlight;
+	}
+}
+
+.calc__number {
+	min-height: 2.75rem;
+	padding: 0 var(--s-3);
+	border: 2px solid currentColor;
+	border-radius: var(--r-2);
+	background: transparent;
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.calc__options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2) var(--s-5);
+	font-size: var(--t-small);
+}
+
+.calc__options label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--s-2);
+	min-height: 2.75rem;
+	cursor: pointer;
+}
+
+/* The boxes are the shared drawn checkbox (`.check` in global.css). */
+
+.calc__result {
+	display: grid;
+	font-variant-numeric: tabular-nums;
+	gap: var(--s-1);
+	padding: var(--s-5);
+	border-radius: var(--r-2);
+	background: var(--paint);
+	color: var(--paper);
+}
+
+.calc__plan {
+	font-size: var(--t-small);
+	font-weight: var(--w-strong);
+}
+
+.calc__total {
+	font-size: var(--t-1);
+	font-weight: var(--w-display);
+	line-height: 1;
+	letter-spacing: -0.04em;
+	font-variant-numeric: tabular-nums;
+}
+
+.calc__detail {
+	font-size: var(--t-small);
+}
+
+/*
+ * The next step for the plan the calculator picked; pricing.ts keeps it in
+ * step. Outlined, so it never stacks a second Paint shape under the result.
+ */
+.calc__cta {
+	justify-self: start;
+}
+
+.calc__cta[hidden] {
+	display: none;
+}
+
+.calc__bars {
+	display: grid;
+	gap: var(--s-2);
+	padding: 0;
+	list-style: none;
+}
+
+.calc__bars li {
+	display: grid;
+	grid-template-columns: 6.5rem minmax(0, 1fr) 7.5rem;
+	gap: var(--s-3);
+	align-items: center;
+	font-size: var(--t-small);
+}
+
+.calc__bar-track {
+	height: 0.625rem;
+	border-radius: 999px;
+	background: color-mix(in oklab, currentColor 9%, transparent);
+	overflow: hidden;
+}
+
+.calc__bar-fill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	/* Plans that aren't the pick stay quieter than it, while clearing 3:1 against the track. */
+	background: color-mix(in oklab, currentColor 58%, transparent);
+	transform: scaleX(var(--fill, 0));
+	transform-origin: left center;
+	transition: transform var(--dur-2) var(--ease-out);
+}
+
+.calc__bars li[data-best] .calc__bar-fill {
+	background: var(--accent);
+}
+
+.calc__bars li[data-best] .calc__bar-name {
+	font-weight: var(--w-strong);
+}
+
+.calc__bar-value {
+	text-align: right;
+}
+
+.calc__note {
+	font-size: var(--t-small);
+	color: var(--chip-muted);
+}
+
+.calc__note a {
+	color: var(--chip-fg, var(--text));
+	font-weight: var(--w-strong);
+}
+
+/* ---------- FAQ ---------- */
+
+/*
+ * An open beat on the page, not a fifth chip: it breaks the slab stack and
+ * the ramp never steps backwards. Same 5:7 split as the calculator.
+ */
+.faq {
+	align-items: start;
+}
+
+/* A section label, smaller than the page's h1. */
+.faq__title {
+	font-size: var(--t-2);
+	letter-spacing: -0.03em;
+	align-self: start;
+}
+
+/* Like the calculator's intro: the label stays beside the questions. */
+@media (min-width: 64.0625rem) {
+	.faq__title {
+		position: sticky;
+		top: var(--s-6);
+	}
+}
+
+.faq dl {
+	display: grid;
+	gap: var(--s-5);
+}
+
+/* The global heading leading and tracking, as on the plan names. */
+.faq dt {
+	font-size: var(--t-3);
+	font-weight: var(--w-heading);
+	line-height: min(1.12em, 0.92em + 0.3rem);
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+	margin-bottom: var(--s-2);
+}
+
+/*
+ * Pretty, not balanced, so every answer keeps one right edge; the short
+ * endings that `pretty` alone leaves are held by no-break spaces in the copy.
+ */
+.faq dd {
+	margin: 0;
+	color: var(--text-muted);
+	max-width: 52ch;
+	text-wrap: pretty;
+}
+
+.faq .faq__a--balance {
+	text-wrap: balance;
+}
+
+/* Global: the answers are set as HTML, so scoped styles never reached their links. */
+.faq dd a {
+	color: var(--text);
+	font-weight: var(--w-strong);
+}
+
+@media (max-width: 72rem) {
+	.plans {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 36rem) {
+	.plans {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* The saving sits under "Annual", so the toggle stays one pill. */
+	.billing button {
+		flex-direction: column;
+		justify-content: center;
+		gap: 0;
+		line-height: 1.15;
+		padding: var(--s-2) var(--s-4);
+	}
+
+	/*
+	 * Under "Annual" the saving can wrap at large text sizes, so the
+	 * pill never pushes the page wider than a phone.
+	 */
+	.billing {
+		max-width: 100%;
+	}
+
+	.billing button {
+		text-align: center;
+	}
+
+	.calc__inputs {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.calc__bars li {
+		grid-template-columns: 5.75rem minmax(0, 1fr) 5.5rem;
+		gap: var(--s-2);
+	}
+}
+
+/* Phones: the calculator's next step fills the width like every other phone action. */
+@media (max-width: 30rem) {
+	.calc__cta {
+		justify-self: stretch;
+		justify-content: center;
+	}
+}

@@ -1,7 +1,7 @@
 ---
 "rust:canvist_cloud": feat
 "rust:canvist_dictation_relay": feat
-website: change
+"rust:canvist_website": change
 ---
 
 # Migrate hosted services and website deployment to LeptosKit Cloud

@@ -2,11 +2,11 @@
 
 canvist's hosted services run on [LeptosKit Cloud](https://cloud.leptoskit.dev) under the `canvist` organization as three independently deployed projects composed in [`leptoskit.workspace.toml`](../../../leptoskit.workspace.toml), each with `staging` and `production` environments:
 
-| Workspace app | Directory            | LeptosKit Cloud project | Processes                                            | Production domain       |
-| ------------- | -------------------- | ----------------------- | ---------------------------------------------------- | ----------------------- |
-| `cloud`       | `services/cloud`     | `canvist-cloud`         | `app` (`sync`, 1 replica) + `convert` (1–4 replicas) | `cloud.canvist.dev`     |
-| `dictation`   | `services/dictation` | `canvist-dictation`     | `app` (`canvist-dictation`, 1–4 replicas)            | `dictation.canvist.dev` |
-| `website`     | `website`            | `canvist-website`       | `app` (Caddy serving static Astro output, 1–3)       | `canvist.dev`           |
+| Workspace app | Directory            | LeptosKit Cloud project | Processes                                              | Production domain       |
+| ------------- | -------------------- | ----------------------- | ------------------------------------------------------ | ----------------------- |
+| `cloud`       | `services/cloud`     | `canvist-cloud`         | `app` (`sync`, 1 replica) + `convert` (1–4 replicas)   | `cloud.canvist.dev`     |
+| `dictation`   | `services/dictation` | `canvist-dictation`     | `app` (`canvist-dictation`, 1–4 replicas)              | `dictation.canvist.dev` |
+| `website`     | `website`            | `canvist-website`       | `app` (`canvist-website` LeptosKit SSR + islands, 1–3) | `canvist.dev`           |
 
 Validate the entire workspace manifest and check for project or custom-domain collisions across apps before deploying:
 
@@ -34,10 +34,11 @@ lk workspace explain
 
 ### `canvist-website` (`website/leptoskit.toml`)
 
-- Builds the Astro site and workspace Wasm packages from `website/Dockerfile` with context `..`.
-- Runs Caddy as numeric UID/GID `10001:10001` with `XDG_CONFIG_HOME=/tmp/caddy/config` and `XDG_DATA_HOME=/tmp/caddy/data` to satisfy Kubernetes PodSecurity (`runAsNonRoot: true`, `readOnlyRootFilesystem: true`).
-- Answers `/healthz` and `/readyz` with `Cache-Control: no-store`.
-- Reverse-proxies `/v1/events`, `/v1/admin`, and `/v1/admin/*` to `CANVIST_CLOUD_URL` (e.g. `https://cloud.canvist.dev` in production or `https://staging-canvist-cloud-canvist.apps.leptoskit.dev` in staging), rewriting `Host` to `{upstream_hostport}` and forwarding `X-Forwarded-For` from trusted cluster/edge proxy ranges so admin cookies remain first-party on `canvist.dev`.
+- Pure-Rust LeptosKit `0.5.0` application (`crates` workspace member `canvist_website`) built from `website/Dockerfile` with context `..` using `lk build --release --platform web` — zero Astro, Deno, Node, or Caddy layers.
+- Runs `/usr/local/bin/canvist-website` on `gcr.io/distroless/cc-debian13:nonroot` as numeric UID/GID `65532:65532` (satisfying Kubernetes PodSecurity `runAsNonRoot: true` and `readOnlyRootFilesystem: true`).
+- Renders every marketing page, `/pricing`, `/services/*`, `/changelog`, `/playground`, `/admin`, `/docs/**` (via `leptoskit_docs` with Arborium syntax highlighting, `/docs/search-index.json`, `/llms.txt`, `/llms-full.txt`, and `/sitemap.xml`), and 404 nearest-route recovery from memory, and hydrates interactive `wasm32` islands (including native `canvist_headless` + `canvist_layout` Canvas2D editors and live multi-peer CRDT sync) from precompressed `/pkg/*`.
+- Exposes `/healthz` and `/readyz` with `Cache-Control: no-store` and 5-second graceful drain via `leptoskit_axum`.
+- Reverse-proxies `/v1/events`, `/v1/admin`, and `/v1/admin/*` in Rust (`reqwest` + Axum) to `CANVIST_CLOUD_URL` (e.g. `https://cloud.canvist.dev` in production or `https://staging-canvist-cloud-canvist.apps.leptoskit.dev` in staging), rewriting `Host` and forwarding cookies and `X-Forwarded-For` so admin sessions remain first-party on `canvist.dev`.
 
 ## First-time provisioning & secrets
 
@@ -138,11 +139,14 @@ Preview cost and resolved process scale locally before deploying:
 - Inspect monthly cloud usage with `lk cloud usage` and database backups with `lk cloud db backups -e production`.
 - What keeps Sync cheap and fast remains unchanged: no caret echo, one batched Postgres flush per 250 ms tick (~17 KiB per socket, ~2.4 KiB per block in memory, 60 s idle eviction). See [self-hosting](../../src/cloud/self-hosting.md#scaling) for the underlying measurements.
 
-## Follow-up roadmap: migrating `website/` to LeptosKit Web
+## Website architecture (`leptoskit_web` + `leptoskit_axum` + `leptoskit_docs`)
 
-Today `website/` remains an Astro 7 + TypeScript + CodeMirror static site deployed on LeptosKit Cloud behind Caddy so the infrastructure migration lands cleanly with zero regressions to the marketing pages, Pagefind search, or live playground. Once `leptoskit 0.5.0` ships, `website/` can migrate onto LeptosKit's native web stack in four incremental phases:
+`website/` (`canvist_website`) runs completely on LeptosKit `0.5.0`:
 
-1. **Phase 1 — App shell & routing (`leptoskit_web` + `leptoskit_axum`):** Replace Caddy + Astro layout chrome with a Leptos SSR/islands binary built by `lk build`, serving precompressed static assets and `/healthz` + `/readyz` directly through `leptoskit_axum`, and proxying `/v1/events` + `/v1/admin/*` in Rust.
-2. **Phase 2 — Documentation & search (`leptoskit_docs`):** Move `docs/src/` rendering, syntax highlighting, `llms.txt`, and static search from Astro + Pagefind onto `leptoskit_docs` so docs and crate readmes build in a single Rust pass.
-3. **Phase 3 — Brand motion & live editor (`leptoskit_rive` + `leptoskit_canvist`):** Port the hero Wet Caret Rive animation to `leptoskit_rive` and replace the `@canvist/web` JS wrapper islands with native `leptoskit_canvist` components so the landing page editor compiles straight from the Rust workspace with no Node/wasm-pack stage in `website/Dockerfile`.
-4. **Phase 4 — Playground & admin console:** Replace the CodeMirror playground and `/admin` dashboard pages with Leptos islands talking to `canvist-cloud`, retiring Deno/Astro from the website container build entirely.
+1. **App shell & routing (`leptoskit_web` + `leptoskit_axum`):** One Rust binary renders every route, serves precompressed `/pkg/*` and brand/font/docs assets, answers `/healthz` and `/readyz`, and reverse-proxies `/v1/events` and `/v1/admin/*` to `canvist-cloud`.
+2. **Documentation & search (`leptoskit_docs`):** `docs/src/**/*.md`, `crates/*/readme.md`, and `packages/*/readme.md` render at startup with Arborium syntax highlighting, typographic transforms, dark-twin `<picture>` sizing, `/docs/search-index.json`, `/llms.txt`, `/llms-full.txt`, and `/sitemap.xml`.
+3. **Interactive islands & live editors (`wasm32`):** `SiteChrome`, `PixelDemo`, `Everywhere`, `Together`, `Pricing`, `DocsPage`, `Playground` (all 51 extensions and multi-peer CRDT sync over `canvist_headless` + `canvist_layout`), and `AdminConsole` hydrate directly in WebAssembly with no Astro, Deno, Node, or Caddy layers.
+
+## Decommissioning Railway
+
+All repository configuration, Dockerfiles, and GitHub Actions workflows target LeptosKit Cloud. To stop Railway from posting legacy failing commit statuses (`canvist - sync`, `canvist - convert`) on GitHub commits, disconnect or uninstall the external Railway GitHub App from the `canvist/canvist` repository settings after verifying the LeptosKit Cloud environments are live.

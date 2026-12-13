@@ -1,12 +1,23 @@
 # canvist marketing site, docs, playground, and admin UI on LeptosKit Cloud.
 #
-# Currently serves the static Astro build through Caddy (`website/Dockerfile`).
-# See `docs/internal/cloud/leptoskit-cloud.md` for the phased plan to migrate
-# the site onto `leptoskit_web` / `leptoskit_docs` / `leptoskit_rive` /
-# `leptoskit_canvist`.
+# Built natively on `leptoskit_web` (SSR + islands), `leptoskit_axum`, and
+# `leptoskit_docs`. `website/Dockerfile` compiles the Rust server binary and
+# Wasm islands with `lk build --release --platform web` and runs the binary on
+# distroless Debian with no Caddy, Deno, or Node runtime.
+
+schema_version = 0
 
 [app]
 name = "canvist_website"
+render = "islands"
+
+[build]
+server_package = "canvist_website"
+client_package = "canvist_website"
+
+[bundle]
+optimize = "smallest"
+precompress = true
 
 [serve]
 port = 8080

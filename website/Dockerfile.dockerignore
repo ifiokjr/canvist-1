@@ -2,10 +2,9 @@
 # matching line wins, and a line matches everything under a directory it
 # names, so the exclusions that cut across directories come last.
 
-# The Rust workspace builds the canvist packages (the crates, the Cargo
-# files, and the manifests of every workspace member, which Cargo reads
-# even to build one crate); the site reads the docs, the brand assets, and
-# crate and package readmes. Everything else in the repository stays out.
+# The Rust workspace compiles `canvist_website` (and Cargo reads every
+# workspace member's manifest); the site reads `docs/src`, `assets/brand`,
+# `changelog.md`, and crate/package readmes. Everything else stays out.
 /*
 !Cargo.toml
 !Cargo.lock
@@ -34,29 +33,13 @@ services/*
 !services/dictation
 tools/*
 !tools/footage
-!tools/release
-!tools/wasm
 assets/*
 !assets/brand
 packages/*
 !packages/*/README.md
 !packages/*/readme.md
-!packages/canvist-collab
-!packages/canvist-core
-!packages/canvist-headless
-!packages/canvist-ssr
-!packages/canvist-web
 
-# Installs and build output from a local checkout: the image makes its own.
+# Local build outputs stay out: the image builds its own.
 **/node_modules
 **/target
-packages/*/dist
-packages/*/wasm
-packages/*/wasm-*
 website/dist
-website/.astro
-website/test-results
-website/playwright-report
-website/lighthouse-reports
-website/perf-reports
-website/.lighthouseci

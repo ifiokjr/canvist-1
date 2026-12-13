@@ -14,7 +14,7 @@
 	font-style: normal;
 	font-display: optional;
 	font-weight: 400 800;
-	src: url("../fonts/bricolage-grotesque-subset.woff2") format("woff2-variations");
+	src: url("/assets/fonts/bricolage-grotesque-subset.woff2") format("woff2-variations");
 }
 
 @font-face {
@@ -22,7 +22,7 @@
 	font-style: normal;
 	font-display: optional;
 	font-weight: 400 700;
-	src: url("../fonts/geist-mono-subset.woff2") format("woff2-variations");
+	src: url("/assets/fonts/geist-mono-subset.woff2") format("woff2-variations");
 }
 
 /*

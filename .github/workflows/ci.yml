@@ -68,6 +68,9 @@ jobs:
         # tree for local runs and are not part of this job.
         run: cargo test --locked -p canvist -p canvist_model -p canvist_core -p canvist_headless
 
+      - name: website SSR, docs, and proxy tests
+        run: cargo test --locked -p canvist_website --all-features
+
   build:
     timeout-minutes: 30
     runs-on: ubuntu-latest

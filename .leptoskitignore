@@ -12,12 +12,6 @@ packages/*/dist/
 packages/*/wasm/
 packages/*/wasm-*/
 website/dist/
-website/.astro/
-website/test-results/
-website/playwright-report/
-website/lighthouse-reports/
-website/perf-reports/
-website/.lighthouseci/
 
 # Non-cloud platform trees and large media assets
 examples/react-native/

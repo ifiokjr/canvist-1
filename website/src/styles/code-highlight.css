@@ -1,0 +1,45 @@
+/* canvist Paint code-highlighting palette for leptoskit_docs (arborium `.hl-*` tokens) */
+.hl-comment,
+.hl-comment-documentation {
+	color: light-dark(#6b6584, #948daf);
+}
+.hl-keyword,
+.hl-keyword-control,
+.hl-keyword-function,
+.hl-keyword-operator,
+.hl-keyword-return,
+.hl-keyword-type,
+.hl-keyword-modifier,
+.hl-keyword-import,
+.hl-tag,
+.hl-property,
+.hl-boolean {
+	color: light-dark(#3b2cf5, #a49cff);
+}
+.hl-string,
+.hl-string-special,
+.hl-escape,
+.hl-character {
+	color: light-dark(#4d4762, #b9b3d3);
+}
+.hl-function,
+.hl-function-builtin,
+.hl-function-method,
+.hl-function-macro,
+.hl-type,
+.hl-type-builtin,
+.hl-constructor,
+.hl-constant,
+.hl-constant-builtin,
+.hl-number,
+.hl-attribute,
+.hl-module,
+.hl-namespace,
+.hl-variable-builtin {
+	color: light-dark(#6355d4, #cfc8ff);
+}
+.hl-markup-heading,
+.hl-markup-strong {
+	color: light-dark(#3b2cf5, #a49cff);
+	font-weight: var(--w-strong);
+}
