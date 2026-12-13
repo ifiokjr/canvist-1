@@ -56,21 +56,83 @@ pub(crate) struct Regex {
 	required_byte: Option<u8>,
 }
 
+/// Number of capture slot endpoints kept inline on the stack (8 capture groups
+/// including group 0), eliminating heap allocations during `PikeVM` execution.
+const INLINE_SLOTS: usize = 16;
+
+/// Sentinel value representing an unset capture slot in inline `[u32; 16]` buffers.
+const EMPTY_SLOT: u32 = u32::MAX;
+
+/// Capture slot storage: inline stack buffer for normal patterns, heap fallback
+/// for patterns with more than 8 capture groups or offsets `>= u32::MAX`.
+#[allow(
+	variant_size_differences,
+	reason = "inline stack capture buffer is the common case on all targets including 32-bit \
+	          wasm32"
+)]
+#[derive(Clone, Debug)]
+enum CaptureSlots {
+	Inline { data: [u32; INLINE_SLOTS], len: u8 },
+	Heap(Vec<Option<usize>>),
+}
+
 /// Capture ranges from one match, indexed by capture group (0 = whole match).
 #[derive(Clone, Debug)]
 pub(crate) struct Captures {
-	slots: Vec<Option<usize>>,
+	slots: CaptureSlots,
 }
 
 impl Captures {
+	fn empty() -> Self {
+		Self {
+			slots: CaptureSlots::Inline {
+				data: [EMPTY_SLOT; INLINE_SLOTS],
+				len: 0,
+			},
+		}
+	}
+
+	fn from_inline(data: [u32; INLINE_SLOTS], len: usize) -> Self {
+		Self {
+			slots: CaptureSlots::Inline {
+				data,
+				len: len as u8,
+			},
+		}
+	}
+
 	pub(crate) fn len(&self) -> usize {
-		self.slots.len() / 2
+		match &self.slots {
+			CaptureSlots::Inline { len, .. } => (*len as usize) / 2,
+			CaptureSlots::Heap(slots) => slots.len() / 2,
+		}
 	}
 
 	pub(crate) fn get(&self, index: usize) -> Option<Range<usize>> {
-		let start = *self.slots.get(index * 2)?;
-		let end = *self.slots.get(index * 2 + 1)?;
-		Some(start?..end?)
+		match &self.slots {
+			CaptureSlots::Inline { data, len } => {
+				let start_idx = index * 2;
+				let end_idx = start_idx + 1;
+
+				if end_idx >= *len as usize {
+					return None;
+				}
+
+				let start = data[start_idx];
+				let end = data[end_idx];
+
+				if start == EMPTY_SLOT || end == EMPTY_SLOT {
+					return None;
+				}
+
+				Some(start as usize..end as usize)
+			}
+			CaptureSlots::Heap(slots) => {
+				let start = *slots.get(index * 2)?;
+				let end = *slots.get(index * 2 + 1)?;
+				Some(start?..end?)
+			}
+		}
 	}
 }
 
@@ -799,13 +861,176 @@ impl Regex {
 			return None;
 		}
 
-		let mut current: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
-		let mut next: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
-		let mut stack: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
-		let mut visited = vec![0u32; self.program.len()];
+		if !track_captures {
+			return self.run_match_only(text, start_from).then(Captures::empty);
+		}
+
+		if self.slots <= INLINE_SLOTS && text.len() < EMPTY_SLOT as usize {
+			return self.run_inline_captures(text, start_from);
+		}
+
+		self.run_heap_captures(text, start_from)
+	}
+
+	/// Fast `is_match` path: tracks only instruction indices (`usize`), never
+	/// allocating or copying capture slot arrays.
+	fn run_match_only(&self, text: &str, start_from: usize) -> bool {
+		let mut current: Vec<usize> = Vec::new();
+		let mut next: Vec<usize> = Vec::new();
+		let mut stack: Vec<usize> = Vec::new();
+		let mut visited_inline = [0u32; 64];
+		let mut visited_heap = Vec::new();
+
+		let visited: &mut [u32] = if self.program.len() <= visited_inline.len() {
+			&mut visited_inline[..self.program.len()]
+		} else {
+			visited_heap.resize(self.program.len(), 0);
+			&mut visited_heap
+		};
+
 		let mut epoch: u32 = 1;
-		let mut best: Option<Vec<Option<usize>>> = None;
-		let slots_len = if track_captures { self.slots } else { 0 };
+		let mut iter = text[start_from..].char_indices();
+		let mut pos = start_from;
+
+		loop {
+			let next_char = iter.next().map(|(_, ch)| ch);
+			let next_pos = next_char.map_or(pos, |ch| pos + ch.len_utf8());
+
+			if pos == start_from || !self.anchored_start {
+				self.add_thread_no_caps(
+					&mut current,
+					&mut stack,
+					0,
+					pos,
+					text.len(),
+					visited,
+					epoch,
+				);
+			}
+
+			epoch = advance_epoch(epoch, visited);
+			next.clear();
+
+			if self.step_match_only(
+				&mut current,
+				&mut next,
+				&mut stack,
+				next_char,
+				next_pos,
+				text.len(),
+				visited,
+				epoch,
+			) {
+				return true;
+			}
+
+			std::mem::swap(&mut current, &mut next);
+
+			if next_char.is_none() {
+				break;
+			}
+
+			pos = next_pos;
+		}
+
+		false
+	}
+
+	#[inline]
+	#[allow(clippy::too_many_arguments)]
+	fn step_match_only(
+		&self,
+		current: &mut Vec<usize>,
+		next: &mut Vec<usize>,
+		stack: &mut Vec<usize>,
+		next_char: Option<char>,
+		next_pos: usize,
+		text_len: usize,
+		visited: &mut [u32],
+		epoch: u32,
+	) -> bool {
+		for inst_idx in current.drain(..) {
+			let inst = &self.program[inst_idx];
+
+			if matches!(inst, Inst::Match) {
+				return true;
+			}
+
+			if let Some(ch) = next_char
+				&& self.inst_matches_char(inst, ch)
+			{
+				self.add_thread_no_caps(
+					next,
+					stack,
+					inst_idx + 1,
+					next_pos,
+					text_len,
+					visited,
+					epoch,
+				);
+			}
+		}
+
+		false
+	}
+
+	/// Expand epsilon transitions from `pc` without tracking capture slots,
+	/// deduplicating states per step via `visited`/`epoch`.
+	#[allow(clippy::too_many_arguments)]
+	fn add_thread_no_caps(
+		&self,
+		list: &mut Vec<usize>,
+		stack: &mut Vec<usize>,
+		pc: usize,
+		pos: usize,
+		text_len: usize,
+		visited: &mut [u32],
+		epoch: u32,
+	) {
+		stack.clear();
+		stack.push(pc);
+
+		while let Some(pc) = stack.pop() {
+			if visited[pc] == epoch {
+				continue;
+			}
+
+			visited[pc] = epoch;
+
+			match self.program[pc] {
+				Inst::Jmp(target) => stack.push(target),
+				Inst::Save(_) => stack.push(pc + 1),
+				Inst::Split(a, b) => {
+					stack.push(b);
+					stack.push(a);
+				}
+				Inst::AnchorStart if pos == 0 => stack.push(pc + 1),
+				Inst::AnchorEnd if pos == text_len => stack.push(pc + 1),
+				Inst::AnchorStart | Inst::AnchorEnd => {}
+				_ => list.push(pc),
+			}
+		}
+	}
+
+	/// Common capture path (`<= 16` slots, text `< 4 GiB`): keeps capture slots
+	/// in inline stack `[u32; 16]` arrays with `u32::MAX` sentinel — zero heap
+	/// allocations per char offset or `Inst::Split`.
+	fn run_inline_captures(&self, text: &str, start_from: usize) -> Option<Captures> {
+		let mut current: Vec<(usize, [u32; INLINE_SLOTS])> = Vec::new();
+		let mut next: Vec<(usize, [u32; INLINE_SLOTS])> = Vec::new();
+		let mut stack: Vec<(usize, [u32; INLINE_SLOTS])> = Vec::new();
+		let mut visited_inline = [0u32; 64];
+		let mut visited_heap = Vec::new();
+
+		let visited: &mut [u32] = if self.program.len() <= visited_inline.len() {
+			&mut visited_inline[..self.program.len()]
+		} else {
+			visited_heap.resize(self.program.len(), 0);
+			&mut visited_heap
+		};
+
+		let mut epoch: u32 = 1;
+		let mut best: Option<[u32; INLINE_SLOTS]> = None;
 		let mut iter = text[start_from..].char_indices();
 		let mut pos = start_from;
 
@@ -814,21 +1039,15 @@ impl Regex {
 			let next_pos = next_char.map_or(pos, |ch| pos + ch.len_utf8());
 
 			if best.is_none() && (pos == start_from || !self.anchored_start) {
-				let init_slots = if track_captures {
-					vec![None; slots_len]
-				} else {
-					Vec::new()
-				};
-				self.add_thread(
+				self.add_thread_inline(
 					&mut current,
 					&mut stack,
 					0,
 					pos,
 					text.len(),
-					init_slots,
-					&mut visited,
+					[EMPTY_SLOT; INLINE_SLOTS],
+					visited,
 					epoch,
-					track_captures,
 				);
 			}
 
@@ -836,24 +1055,19 @@ impl Regex {
 				break;
 			}
 
-			epoch = advance_epoch(epoch, &mut visited);
+			epoch = advance_epoch(epoch, visited);
 			next.clear();
 
-			if let Some(matched) = self.step_threads(
+			if let Some(matched) = self.step_inline_captures(
 				&mut current,
 				&mut next,
 				&mut stack,
 				next_char,
 				next_pos,
 				text.len(),
-				&mut visited,
+				visited,
 				epoch,
-				track_captures,
 			) {
-				if !track_captures {
-					return Some(Captures { slots: Vec::new() });
-				}
-
 				best = Some(matched);
 			}
 
@@ -866,11 +1080,161 @@ impl Regex {
 			pos = next_pos;
 		}
 
-		best.map(|slots| Captures { slots })
+		best.map(|data| Captures::from_inline(data, self.slots))
+	}
+
+	#[inline]
+	#[allow(clippy::too_many_arguments)]
+	fn step_inline_captures(
+		&self,
+		current: &mut Vec<(usize, [u32; INLINE_SLOTS])>,
+		next: &mut Vec<(usize, [u32; INLINE_SLOTS])>,
+		stack: &mut Vec<(usize, [u32; INLINE_SLOTS])>,
+		next_char: Option<char>,
+		next_pos: usize,
+		text_len: usize,
+		visited: &mut [u32],
+		epoch: u32,
+	) -> Option<[u32; INLINE_SLOTS]> {
+		for (inst_idx, slots) in current.drain(..) {
+			let inst = &self.program[inst_idx];
+
+			if matches!(inst, Inst::Match) {
+				return Some(slots);
+			}
+
+			if let Some(ch) = next_char
+				&& self.inst_matches_char(inst, ch)
+			{
+				self.add_thread_inline(
+					next,
+					stack,
+					inst_idx + 1,
+					next_pos,
+					text_len,
+					slots,
+					visited,
+					epoch,
+				);
+			}
+		}
+
+		None
 	}
 
 	#[allow(clippy::too_many_arguments)]
-	fn step_threads(
+	fn add_thread_inline(
+		&self,
+		list: &mut Vec<(usize, [u32; INLINE_SLOTS])>,
+		stack: &mut Vec<(usize, [u32; INLINE_SLOTS])>,
+		pc: usize,
+		pos: usize,
+		text_len: usize,
+		slots: [u32; INLINE_SLOTS],
+		visited: &mut [u32],
+		epoch: u32,
+	) {
+		stack.clear();
+		stack.push((pc, slots));
+
+		while let Some((pc, mut slots)) = stack.pop() {
+			if visited[pc] == epoch {
+				continue;
+			}
+
+			visited[pc] = epoch;
+
+			match self.program[pc] {
+				Inst::Jmp(target) => stack.push((target, slots)),
+				Inst::Split(a, b) => {
+					// Push b first so a is popped and explored first (leftmost-first).
+					stack.push((b, slots));
+					stack.push((a, slots));
+				}
+				Inst::Save(slot) if slot < self.slots => {
+					slots[slot] = pos as u32;
+					stack.push((pc + 1, slots));
+				}
+				Inst::Save(_) => stack.push((pc + 1, slots)),
+				Inst::AnchorStart if pos == 0 => stack.push((pc + 1, slots)),
+				Inst::AnchorEnd if pos == text_len => stack.push((pc + 1, slots)),
+				Inst::AnchorStart | Inst::AnchorEnd => {}
+				_ => list.push((pc, slots)),
+			}
+		}
+	}
+
+	/// Fallback capture path for patterns with more than 8 capture groups or
+	/// strings `>= u32::MAX` bytes.
+	#[cold]
+	fn run_heap_captures(&self, text: &str, start_from: usize) -> Option<Captures> {
+		let mut current: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
+		let mut next: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
+		let mut stack: Vec<(usize, Vec<Option<usize>>)> = Vec::new();
+		let mut visited = vec![0u32; self.program.len()];
+
+		let mut epoch: u32 = 1;
+		let mut best: Option<Vec<Option<usize>>> = None;
+		let slots_len = self.slots;
+		let mut iter = text[start_from..].char_indices();
+		let mut pos = start_from;
+
+		loop {
+			let next_char = iter.next().map(|(_, ch)| ch);
+			let next_pos = next_char.map_or(pos, |ch| pos + ch.len_utf8());
+
+			if best.is_none() && (pos == start_from || !self.anchored_start) {
+				let init_slots = vec![None; slots_len];
+				self.add_thread_heap(
+					&mut current,
+					&mut stack,
+					0,
+					pos,
+					text.len(),
+					init_slots,
+					&mut visited,
+					epoch,
+				);
+			}
+
+			if current.is_empty() && best.is_some() {
+				break;
+			}
+
+			epoch = advance_epoch(epoch, &mut visited);
+			next.clear();
+
+			if let Some(matched) = self.step_heap_captures(
+				&mut current,
+				&mut next,
+				&mut stack,
+				next_char,
+				next_pos,
+				text.len(),
+				&mut visited,
+				epoch,
+			) {
+				best = Some(matched);
+			}
+
+			std::mem::swap(&mut current, &mut next);
+
+			if next_char.is_none() {
+				break;
+			}
+
+			pos = next_pos;
+		}
+
+		best.map(|slots| {
+			Captures {
+				slots: CaptureSlots::Heap(slots),
+			}
+		})
+	}
+
+	#[allow(clippy::too_many_arguments)]
+	fn step_heap_captures(
 		&self,
 		current: &mut Vec<(usize, Vec<Option<usize>>)>,
 		next: &mut Vec<(usize, Vec<Option<usize>>)>,
@@ -880,7 +1244,6 @@ impl Regex {
 		text_len: usize,
 		visited: &mut [u32],
 		epoch: u32,
-		track_captures: bool,
 	) -> Option<Vec<Option<usize>>> {
 		for (inst_idx, slots) in current.drain(..) {
 			let inst = &self.program[inst_idx];
@@ -892,7 +1255,7 @@ impl Regex {
 			if let Some(ch) = next_char
 				&& self.inst_matches_char(inst, ch)
 			{
-				self.add_thread(
+				self.add_thread_heap(
 					next,
 					stack,
 					inst_idx + 1,
@@ -901,7 +1264,6 @@ impl Regex {
 					slots,
 					visited,
 					epoch,
-					track_captures,
 				);
 			}
 		}
@@ -910,7 +1272,7 @@ impl Regex {
 	}
 
 	#[allow(clippy::too_many_arguments)]
-	fn add_thread(
+	fn add_thread_heap(
 		&self,
 		list: &mut Vec<(usize, Vec<Option<usize>>)>,
 		stack: &mut Vec<(usize, Vec<Option<usize>>)>,
@@ -920,44 +1282,33 @@ impl Regex {
 		slots: Vec<Option<usize>>,
 		visited: &mut [u32],
 		epoch: u32,
-		track_captures: bool,
 	) {
 		stack.clear();
 		stack.push((pc, slots));
+
 		while let Some((pc, mut slots)) = stack.pop() {
 			if visited[pc] == epoch {
 				continue;
 			}
+
 			visited[pc] = epoch;
 
 			match self.program[pc] {
 				Inst::Jmp(target) => stack.push((target, slots)),
 				Inst::Split(a, b) => {
 					// Push b first so a is popped and explored first (leftmost-first).
-					let cloned = if track_captures {
-						slots.clone()
-					} else {
-						Vec::new()
-					};
+					let cloned = slots.clone();
 					stack.push((b, cloned));
 					stack.push((a, slots));
 				}
-				Inst::Save(slot) => {
-					if track_captures && slot < slots.len() {
-						slots[slot] = Some(pos);
-					}
+				Inst::Save(slot) if slot < slots.len() => {
+					slots[slot] = Some(pos);
 					stack.push((pc + 1, slots));
 				}
-				Inst::AnchorStart => {
-					if pos == 0 {
-						stack.push((pc + 1, slots));
-					}
-				}
-				Inst::AnchorEnd => {
-					if pos == text_len {
-						stack.push((pc + 1, slots));
-					}
-				}
+				Inst::Save(_) => stack.push((pc + 1, slots)),
+				Inst::AnchorStart if pos == 0 => stack.push((pc + 1, slots)),
+				Inst::AnchorEnd if pos == text_len => stack.push((pc + 1, slots)),
+				Inst::AnchorStart | Inst::AnchorEnd => {}
 				_ => list.push((pc, slots)),
 			}
 		}
@@ -978,13 +1329,16 @@ impl Iterator for CapturesIter<'_> {
 		if self.done || self.pos > self.text.len() {
 			return None;
 		}
+
 		if self.regex.anchored_start && self.pos > 0 {
 			self.done = true;
+
 			return None;
 		}
 
 		let found = self.regex.run(self.text, self.pos, true)?;
 		let whole = found.get(0)?;
+
 		if whole.end > whole.start {
 			self.pos = whole.end;
 		} else if let Some(ch) = self.text[whole.end..].chars().next() {
@@ -992,6 +1346,7 @@ impl Iterator for CapturesIter<'_> {
 		} else {
 			self.done = true;
 		}
+
 		Some(found)
 	}
 }
